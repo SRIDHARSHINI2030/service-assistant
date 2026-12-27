@@ -109,7 +109,8 @@ def test_a_question_of_somebody_else_does_not_exist(visitor):
     assert visitor(NASHVILLE).get("/questions/999999999999999999999").status_code == 404
 
 
-@pytest.mark.parametrize("path", ["/", "/questions/1", "/manuals/ac-9000/10", "/picture/ac-9000/10"])
+@pytest.mark.parametrize("path", ["/", "/questions/1", "/questions/1/reply", "/manuals/ac-9000/10", "/picture/ac-9000/10", "/to-answer", "/to-answer/1",
+                                  "/kept", "/waiting", "/overview", "/asked", "/asked/1", "/leads"])
 def test_strangers_are_sent_to_the_sign_in(visitor, path):
     response = visitor().get(path)
     assert (response.status_code, response.headers["location"]) == (303, "/sign-in")
@@ -118,7 +119,7 @@ def test_strangers_are_sent_to_the_sign_in(visitor, path):
 @pytest.mark.parametrize("email", ["dispatcher1.nashville@example.com", "customer1.nashville@example.com", "owner@example.com"])
 def test_only_technicians_ask(visitor, email):
     client = visitor(email)
-    assert client.get("/").status_code == 403
+    assert client.get("/").status_code == (303 if email.startswith("owner") else 403)
     assert client.post("/ask", data={"question": PRESSURE}).status_code == 403
 
 

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Lead technicians{% endblock %}
+{% block main %}
+<h1>Lead technicians</h1>
+<p>Questions that the assistant cannot answer go to the lead technician of the branch.</p>
+{% for id, name, lead, people in branches %}
+<form class="ask filter" method="post" action="/leads">
+  <div><label for="person-{{ id }}">{{ name }}</label>
+    <select id="person-{{ id }}" name="person" required>
+      {% if not lead %}<option value="">Nobody yet</option>{% endif %}
+      {% for key, person_name in people or [] %}<option value="{{ key }}"{% if key == lead %} selected{% endif %}>{{ person_name }}</option>{% endfor %}
+    </select></div>
+  <input type="hidden" name="branch" value="{{ id }}">
+  <button class="second">Save<span class="hidden"> for {{ name }}</span></button>
+  {% if saved == id|string %}<p role="status">Saved.</p>{% endif %}
+</form>
+{% endfor %}
+{% endblock %}

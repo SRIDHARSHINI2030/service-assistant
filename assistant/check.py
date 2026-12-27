@@ -81,7 +81,7 @@ def is_number(token):
 
 
 def tokens(text):
-    text = text.lower().replace("\u2019", "'").replace("\u2018", "'").replace("de-energ", "deenerg")
+    text = text.lower().replace("\u2019", "'").replace("\u2018", "'").replace("de-energ", "deenerg").replace("+/-", "\u00b1")
     text = re.sub(r"\s*\u00b0\s*(?=[fc]\b)", " ", text)  # "70\u00b0F" and "70 F" are the same
     text = re.sub(r"(?<=\d),(?=\d{1,2}(?!\d))", ".", text)  # "24,0 inch" is a point that was read wrongly
     return [value(token) if is_number(token) else token for token in TOKEN.findall(text)]

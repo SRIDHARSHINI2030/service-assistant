@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Kept replies{% endblock %}
+{% block main %}
+<h1>Kept replies</h1>
+<p class="quiet">The assistant uses these for the questions of your branch, beside the manuals and the past jobs.</p>
+{% for one in replies %}
+<article class="source">
+  <strong>{{ one.body }}</strong>
+  <span class="lines">{{ one.reply }}</span>
+  <span class="quiet">{{ one.replied_at|clock(zone) }}{% if one.units %}. {{ one.units|join(", ") }}{% endif %}</span>
+  <div class="choices">
+    <a class="button second" href="/to-answer/{{ one.id }}">Correct<span class="hidden"> the reply to: {{ one.body }}</span></a>
+    <form method="post" action="/kept/{{ one.reply_id }}/stop"><button class="second">Do not use any more<span class="hidden">: {{ one.body }}</span></button></form>
+  </div>
+</article>
+{% else %}
+<p>There is none yet. Tick "Keep it for my branch" when you reply to a question.</p>
+{% endfor %}
+{% endblock %}

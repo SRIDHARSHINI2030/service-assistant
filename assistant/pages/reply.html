@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "cards.html" as cards with context %}
+{% block title %}Reply{% endblock %}
+{% block main %}
+{% set ticked = keep if keep is defined else (question.kept if question.reply else true) %}
+<p><a href="/to-answer">All questions</a></p>
+<h1 class="asked">{{ question.body }}</h1>
+<p class="quiet">{{ names.get(question.asked_by, "A colleague") }}, {{ question.asked_at|clock(zone) }}{% if question.units %}. {{ question.units|join(", ") }}{% endif %}</p>
+{% if question.outcome == "answered" %}
+<h2>Marked as wrong: the answer of the assistant</h2>
+{{ cards.said() }}
+{{ cards.used_sources() }}
+{% else %}
+<h2>Why there was no answer</h2>
+<p>{% if question.outcome == "held back" %}The assistant wrote an answer that did not hold when it was compared with its source: {{ question.why }}{% else %}{{ question.why or "The sources do not say it." }}{% endif %}</p>
+{% endif %}
+<form class="ask" method="post" action="/to-answer/{{ question.id }}">
+  <div>
+    <label for="reply">Your reply</label>
+    <textarea id="reply" name="reply" rows="5" maxlength="2000" required{% if fault %} aria-invalid="true" aria-describedby="fault"{% endif %}>{{ written if written is defined else question.reply or "" }}</textarea>
+    {% if fault %}<p class="fault" id="fault">{{ fault }}</p>{% endif %}
+  </div>
+  <div class="tick">
+    <input id="keep" name="keep" type="checkbox" value="yes"{% if ticked %} checked{% endif %}>
+    <label for="keep">Keep it for my branch<span class="quiet">The assistant then uses it for the next question of this kind. Names, streets and phone numbers of customers are taken out.</span></label>
+  </div>
+  <button>{% if question.reply %}Send the correction{% else %}Send the reply{% endif %}</button>
+</form>
+{% if others %}
+<h2>What the search found</h2>
+{{ cards.closest() }}
+{% endif %}
+{% endblock %}

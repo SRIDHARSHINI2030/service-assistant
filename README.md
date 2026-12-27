@@ -6,16 +6,24 @@ Self-directed work to a simulated client brief. Tamberwick Heating and Cooling i
 
 ## State
 
-Milestone 3 of 5 is built: a technician asks on the phone, the search finds manual pages and past jobs of the own branch, the model proposes an answer, the program checks every sentence of it against its source, and one press opens the picture of the page with the passage marked. The lead technician's page and the owner's page come next.
+Milestone 4 of 5 is built. What works:
 
-On the 50 open questions, 48 are handled right with the present settings, in two runs. These questions were used for adjusting, so the figure that counts is the one for the 100 closed questions, at the end.
+- A technician asks on the phone and gets an answer from the manuals, the past jobs of the own branch and kept replies. Every sentence was checked against its source, and one press opens the picture of the page with the passage marked.
+- If a page that was used carries a WARNING, the warning stands above the answer.
+- What the assistant does not know goes to the lead technician of the branch. The reply appears on the phone by itself, and a reply that is kept is used for the next question.
+- When the model is down, slow or over its limit, the pages that were found and the reason are there within five seconds.
+- The owner sees for each branch what was asked, answered, passed on and marked as wrong, what it cost, and which units have no manual.
+
+The final test on the 100 closed questions, the load test and the handover come next.
+
+On the 50 open questions, 47 or 48 are handled right with the present settings, in three runs. These questions were used for adjusting, so the figure that counts is the one for the closed questions, at the end.
 
 ## How an answer comes about
 
 1. Names, streets, phone numbers and email addresses of customers are taken out of the question.
-2. The question is looked up in two ways, by words and by meaning: in the manuals, and in the past jobs that the person may see. The ten best pages and the ten best jobs are taken. If the question names a unit, only that unit is searched. All of this runs in the own database and on the own computer.
+2. The question is looked up in two ways, by words and by meaning: in the manuals, and in the past jobs and kept replies that the person may see. The ten best pages, the ten best jobs and three replies are taken. If the question names a unit, only that unit is searched. All of this runs in the own database and on the own computer.
 3. The model gets the question and these sources, nothing else. It has no tools. It returns sentences, and with each sentence the source and the exact words it rests on.
-4. The program looks for these words in the stored source. Every number has to stand in them with the same unit, every name and part name in the source, and a sentence must not say the opposite. If one sentence fails, the whole answer is held back and the technician reads "I do not know" with the closest pages.
+4. The program looks for these words in the stored source. Every number has to stand in them with the same unit, every name and part name in the source, and a sentence must not say the opposite. If one sentence fails, the whole answer is held back and the technician reads "I do not know" with the closest pages, and the question goes to the lead technician.
 
 The check proves that the words are in the source. It cannot prove that they answer the question.
 
@@ -55,6 +63,8 @@ Leave out `--jobs 5000` to get the full 250,000 jobs. The data script prints the
 
 The pictures of the pages are drawn from the original files, 22 MB in all. `.venv\Scripts\python -m manuals.fetch` downloads them one at a time and compares each with its checksum.
 
+To see the pages with something in them, `.venv\Scripts\python -m questions.demo` puts 50 questions of the last four weeks into the database and names a lead technician for every branch. The answers are real ones of the model, who asked and the replies are made up. Leave it out where real people work. There, the owner names the lead technicians on the page "Lead technicians".
+
 Then start the assistant and open http://localhost:8400:
 
 ```
@@ -77,7 +87,10 @@ The tests make a database of their own beside yours and delete it afterwards. Th
 
 - 31 right answers pass the check, and 50 mistakes planted in them by hand are all caught, as are all changed numbers and wrong pages made by a rule,
 - 250 attempts to reach past jobs of another branch bring nothing to the model and nothing into an answer, even when the model gives away all that it was sent, and that the same attempts succeed without the row rule,
-- a technician reaches no question of another person,
+- every one of the 702 warning signs in the manuals stands above an answer that uses its page,
+- a technician reaches no question of another person, only the lead technician of a branch sees and answers its open questions, and a kept reply never leaves the branch,
+- the pages and the reason are there within five seconds when the model refuses, hangs, is overloaded or sends nonsense,
+- the figures of the owner agree with a separate sum over all stored questions, also around midnight in two time zones,
 - no name, street or phone number of a customer is sent to the model, and nothing about the person who asks,
 - the whole path works in a browser 360 pixels wide, by keyboard, without scripts, and passes the automatic check for WCAG 2.2 AA.
 
@@ -88,7 +101,7 @@ Measurements:
 .venv\Scripts\python -m questions.pages             the search of the assistant
 .venv\Scripts\python -m tests.planted               every planted mistake and what the check says to it
 .venv\Scripts\python -m tests.attempts              the 250 attempts, one by one
-.venv\Scripts\python -m questions.run open --run 9  asks the model the 50 open questions and marks the answers
+.venv\Scripts\python -m questions.run open --run 10  asks the model the 50 open questions and marks the answers
 .venv\Scripts\python -m tests.orders 3              sends the model 40 hidden orders
 ```
 
@@ -99,13 +112,14 @@ Measurements:
 - `jobs/`: units and notes for the past jobs, and 45 special jobs by which a leak between branches would show
 - `fieldservice/`: database and data script of the field service platform, unchanged
 - `db/`: what the assistant adds to that database
-- `assistant/`: the service. `web.py` has the pages, `questions.py` the path of a question, `search.py` the search, `model.py` the model and `check.py` the check
+- `assistant/`: the service. `web.py` has the pages, `questions.py` the path of a question, `search.py` the search, `model.py` the model, `check.py` the check, `warnings.py` the warnings and `overview.py` the owner's figures
 - `tests/`: the tests, the right answers, the planted mistakes and the stand-in for the model
 
 ## Limits so far
 
 - The free version of the model answers 500 questions a day (seen on 27 December 2026).
 - A past job is missed when the technician and the note use entirely different words, such as "block of frost" and "iced up".
+- The text of a warning is told apart from the next step by its place on the page. In a few flow charts a line too much is taken along, for example "Is there adequate fuel in tank?".
 - Names of people who are not customers, such as a neighbor, are not recognized in a question or a note.
 - Numbers inside drawings and wiring diagrams are only read in part. The text around them, tables and warnings are complete on the 30 pages that were compared by eye.
 - The rules of the check were adjusted on the right answers and planted mistakes in `tests/`. How it does on answers it has not seen is measured with the 100 closed questions at the end.

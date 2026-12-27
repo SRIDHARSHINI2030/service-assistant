@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Questions{% endblock %}
+{% block main %}
+<h1>{{ questions|length if questions|length < most else "The latest " ~ most }} {{ "question" if questions|length == 1 else "questions" }}</h1>
+<form class="ask filter" method="get" action="/asked">
+  <div><label for="period">When</label><select id="period" name="period">{% for key, name in periods.items() %}<option value="{{ key }}"{% if key == period %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  <div><label for="branch">Branch</label><select id="branch" name="branch"><option value="">All branches</option>{% for key, name, _ in branches %}<option value="{{ key }}"{% if key == branch %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  <div><label for="what">Which</label><select id="what" name="what">{% for key, name in kinds.items() %}<option value="{{ key }}"{% if key == what %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  {% if unit %}<input type="hidden" name="unit" value="{{ unit }}">{% endif %}
+  <button>Show</button>
+</form>
+{% if unit %}<p>Only about: {{ unit }}. <a href="/asked?period={{ period }}">Show all units</a></p>{% endif %}
+<ul class="list">
+  {% for one in questions %}
+  <li><a href="/asked/{{ one.id }}">{{ one.body }}</a>
+    <span class="quiet">{{ branch_names[one.branch_id] }}, {{ names.get(one.asked_by, "") }}, {{ one.asked_at|clock(zones[one.branch_id]) }}.
+    {% if one.verdict == "wrong" %}Marked as wrong.{% endif %}
+    {% if one.reply %}Answered by the lead technician.{% elif one.outcome == "answered" %}Answered.{% elif one.passed_at %}Waiting for the lead technician.{% else %}No answer.{% endif %}</span></li>
+  {% else %}
+  <li>No question fits.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

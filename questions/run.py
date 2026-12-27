@@ -26,7 +26,7 @@ from assistant import model
 from assistant.check import Refused, check
 from assistant.database import work
 from assistant.questions import for_the_model
-from assistant.search import find, find_jobs, read, read_jobs
+from assistant.search import find, find_jobs, find_replies, read, read_jobs, read_replies
 from assistant.settings import ROOT, setting
 
 BRANCHES = {1: "louisville", 2: "nashville", 3: "lexington", 4: "evansville", 5: "bowlinggreen"}
@@ -53,7 +53,7 @@ def technician(branch):
 def sources_for(db, text):
     """What the model gets: the question without customers, and the sources in their order."""
     question = for_the_model(db, text)
-    return question, [*find(db, question), *find_jobs(db, question)]
+    return question, [*find(db, question), *find_jobs(db, question), *find_replies(db, question)]
 
 
 def patiently(question, sources):
@@ -69,6 +69,9 @@ def patiently(question, sources):
 
 
 def ask_all(rows, path, per_minute):
+    with psycopg.connect(setting("DATABASE_ADMIN_URL")) as db:
+        if db.execute("select exists (select from assist.reply where kept)").fetchone()[0]:
+            raise SystemExit("There are kept replies of lead technicians. They would answer questions that are meant to have no answer. Delete them first.")
     done = {json.loads(line)["id"] for line in path.read_text(encoding="utf-8").splitlines()} if path.exists() else set()
     path.parent.mkdir(exist_ok=True)
     for row in rows:
@@ -96,7 +99,8 @@ def replies_in(db, path):
             if "page" in one:
                 one["source"] = one.pop("page")
         keys = [("page", *key) if isinstance(key[0], int) else key for key in reply["found"]]
-        sources = [*read(db, [key[1:] for key in keys if key[0] == "page"]), *read_jobs(db, [key[1] for key in keys if key[0] == "job"])]
+        sources = [*read(db, [key[1:] for key in keys if key[0] == "page"]), *read_jobs(db, [key[1] for key in keys if key[0] == "job"]),
+                   *read_replies(db, [key[1] for key in keys if key[0] == "reply"])]
         replies[reply["id"]] = (reply, sources)
     return replies
 

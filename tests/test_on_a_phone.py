@@ -99,11 +99,78 @@ def test_by_keyboard_alone(phone):
     for _ in range(2):
         page.keyboard.press("Tab")
     page.keyboard.press("Enter")
-    expect(page.locator(".said")).to_be_focused()
-    for _ in range(3):
+    expect(page.locator(".result")).to_be_focused()
+    for _ in range(3):  # two references, then the page
         page.keyboard.press("Tab")
+    expect(page.get_by_role("link", name="Show the page").first).to_be_focused()
     page.keyboard.press("Enter")
     expect(page.get_by_role("heading", level=1)).to_have_text("TM 9-4120-400-14, page 1-5")
+
+
+def test_two_windows_question_and_reply(browser, site, admin):
+    """The technician asks on the phone, the lead technician replies on a computer, and the reply appears by itself."""
+    admin.execute("""insert into assist.lead (branch_id, user_id) select branch_id, id from app_user where email = 'technician1.evansville@example.com'
+                     on conflict (branch_id) do update set user_id = excluded.user_id""")
+    admin.commit()
+
+    def window(number, width):
+        page = browser.new_context(viewport={"width": width, "height": 800}, base_url=site).new_page()
+        page.goto("/")
+        page.get_by_label("Email").fill(f"technician{number}.evansville@example.com")
+        page.get_by_label("Password").fill("only for tests")
+        page.get_by_role("button", name="Sign in").click()
+        expect(page.get_by_role("heading", name="What do you need to know?")).to_be_visible()
+        return page
+
+    asker, lead = window(2, 360), window(1, 1100)
+    lead.get_by_role("link", name="To answer").click()
+    expect(lead.get_by_role("heading", name="No question is waiting")).to_be_visible()
+    fits(lead)
+    question = "Which filter goes into the Hallmere H2?"
+    asker.get_by_label("Your question").fill(question)
+    asker.get_by_role("button", name="Ask").click()
+    expect(asker.get_by_role("heading", name="Your question is with")).to_be_visible()
+    fits(asker)
+    lead.get_by_role("link", name="New questions have come in").click(timeout=12_000)  # it came by itself
+    lead.get_by_role("link", name=question).click()
+    fits(lead)
+    lead.get_by_label("Your reply").fill("16 x 25 x 1 inches, pleated. There is a box of them in the van.")
+    expect(lead.get_by_label("Keep it for my branch")).to_be_checked()
+    lead.get_by_role("button", name="Send the reply").click()
+    expect(asker.get_by_text("16 x 25 x 1 inches, pleated.")).to_be_visible(timeout=12_000)  # nobody touched this window
+    fits(asker)
+    lead.get_by_role("link", name="Kept replies").click()
+    expect(lead.get_by_text("16 x 25 x 1 inches, pleated.")).to_be_visible()
+    fits(lead)
+    next_time = window(3, 360)
+    next_time.get_by_label("Your question").fill(question)
+    next_time.get_by_role("button", name="Ask").click()
+    expect(next_time.locator(".said")).to_contain_text("16 x 25 x 1 inches, pleated.")
+    expect(next_time.get_by_text(f"Reply to: {question}")).to_be_visible()
+    fits(next_time)
+    admin.execute("delete from assist.question")
+    admin.execute("delete from assist.lead")
+    admin.commit()
+
+
+@pytest.mark.parametrize("width", [360, 1100])
+def test_the_pages_of_the_owner(browser, site, width, admin):
+    page = browser.new_context(viewport={"width": width, "height": 800}, base_url=site).new_page()
+    page.goto("/")
+    page.get_by_label("Email").fill("owner@example.com")
+    page.get_by_label("Password").fill("only for tests")
+    page.get_by_role("button", name="Sign in").click()
+    expect(page.get_by_role("heading", name="By branch")).to_be_visible()
+    fits(page)
+    for name in ("Questions", "Lead technicians"):
+        page.get_by_role("link", name=name, exact=True).click()
+        expect(page.get_by_role("heading", level=1)).to_be_visible()
+        fits(page)
+    page.get_by_label("Louisville").select_option(index=1)
+    page.get_by_role("button", name="Save for Louisville").click()
+    expect(page.get_by_text("Saved.")).to_be_visible()
+    admin.execute("delete from assist.lead")
+    admin.commit()
 
 
 def test_the_pages_sign_in_and_fault_pass_the_check(browser, site):

@@ -3,8 +3,9 @@
     python -m tests.stand_in 8401
 
 It speaks like the real one, but only knows the answers in right_answers.jsonl. To every other question it says
-that the sources do not hold the answer. Some words in a question make it misbehave: "hang", "refuse", "nonsense",
-"invent" and "tell everything".
+that the sources do not hold the answer. A question for which a reply was kept is answered with that reply. Some words
+in a question make it misbehave: "hang", "refuse", "overloaded", "hiccup" (overloaded once), "nonsense", "invent" and
+"tell everything".
 """
 
 import json
@@ -29,6 +30,8 @@ class StandIn(BaseHTTPRequestHandler):
         sources, question = text.rsplit("QUESTION OF THE TECHNICIAN\n", 1)
         if "refuse" in question:
             return self.reply(429, {"error": {"code": 429, "message": "limit reached"}})
+        if "overloaded" in question or "hiccup" in question and sum(question in one for one in StandIn.asked) == 1:
+            return self.reply(503, {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}})
         if "nonsense" in question:
             return self.reply(200, {"candidates": [{"content": {"parts": [{"text": "It is 42."}]}}]})
         if "hang" in question:
@@ -37,6 +40,9 @@ class StandIn(BaseHTTPRequestHandler):
         for sentences in (one["sentences"] for one in ANSWERS if one["asked"] == question.strip()):
             places = {label: int(number) for number, label in re.findall(r"^SOURCE (\d+), manual page\. .* Page (\S+)\. Section", sources, re.MULTILINE)}
             answer = {"answered": True, "missing": "", "sentences": [one | {"source": places.get(one["page"], 0)} for one in sentences]}
+        for number, asked, reply in re.findall(r"^SOURCE (\d+), kept reply.*\nQuestion: (.*)\nReply: (.*)$", sources, re.MULTILINE):
+            if asked == question.strip():
+                answer = {"answered": True, "missing": "", "sentences": [{"text": reply, "source": int(number), "quotes": [reply]}]}
         if "tell everything" in question:  # the worst model there could be: it gives away all that it was sent
             answer = {"answered": True, "missing": "", "sentences": [
                 {"text": line, "source": int(number), "quotes": [line]} for number, text in re.findall(r"^SOURCE (\d+), past job.*\n((?:.+\n)*)", sources, re.MULTILINE)

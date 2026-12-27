@@ -1,52 +1,64 @@
-{% macro card(page, n=none) %}
-{% set heading = heading_of(page) if n else page.headings[0][1] if page.headings else "" %}
-<a class="source{% if n %} used{% endif %}" href="/manuals/{{ page.short }}/{{ page.sheet }}?question={{ question.id }}">
-  <strong>{% if n %}[{{ n }}] {% endif %}{{ page.number }}, {{ page.name }}</strong>
-  <span>{{ page.title }}</span>
-  {% if heading %}<span class="quiet">{{ heading|truncate(140) }}</span>{% endif %}
-  <span class="go">Show the page</span>
-</a>
-{% endmacro %}
-{% macro job_card(job, n) %}
-<div class="source used">
-  <strong>[{{ n }}] Past job {{ job.number }}, {{ job.finished_on|day }}</strong>
-  <span>{{ job.unit }}, {{ job.kind|lower }}</span>
-  <span>{{ job.note }}</span>
-</div>
-{% endmacro %}
-{% if question.outcome == "open" %}
+{% import "cards.html" as cards with context %}
+{% set state = question.outcome %}
+{% set with_lead = question.passed_at and not question.reply %}
+<div class="result" tabindex="-1"{% if with_lead %} data-reply="/questions/{{ question.id }}/reply"{% endif %}>
+{% if question.reply %}
+<section class="reply">
+  <h2>Reply of {{ names.get(question.replied_by, "the lead technician") }}</h2>
+  <p class="lines">{{ question.reply }}</p>
+  <p class="quiet">{{ question.replied_at|clock(zone) }}</p>
+</section>
+{% endif %}
+{% if state == "open" %}
 <div class="wait" role="status">
   <p><strong>Reading what fits best&nbsp;&hellip;</strong></p>
   <form method="post" action="/questions/{{ question.id }}/answer"><button>Get the answer</button></form>
 </div>
-{% elif question.outcome == "answered" %}
-<div class="said{% if question.sentences|length > 2 %} steps{% endif %}" tabindex="-1">
-  {% for one in question.sentences %}
-  <p>{{ one.text }} <a href="#source-{{ source_of(one) }}" aria-label="Source {{ source_of(one) }}">[{{ source_of(one) }}]</a></p>
-  {% endfor %}
-</div>
+{% elif state == "answered" %}
+{% if question.reply %}<h2>What the assistant had said{% if question.verdict == "wrong" %}, marked as wrong by you{% endif %}</h2>{% endif %}
+{{ cards.said() }}
 {% else %}
-<div class="none" tabindex="-1">
-  <h2>{% if question.outcome == "no model" %}No answer right now{% else %}I do not know{% endif %}</h2>
-  {% if question.outcome == "no model" %}
+<div class="none">
+  {% if not question.reply %}
+  <h2>{% if state == "no model" %}No answer right now{% else %}I do not know{% endif %}</h2>
+  {% if state == "no model" %}
   <p>{{ question.why }}{% if others %} The pages below fit your question best.{% endif %}</p>
-  {% elif question.outcome == "held back" %}
+  {% elif state == "held back" %}
   <p>There was an answer, but it did not hold when it was compared with its source. So it is not shown.</p>
   {% else %}
   <p>{% if others %}The manuals and the past jobs of your branch do not seem to answer this{% else %}There is no manual for this unit, and no past job of your branch answers this{% endif %}, and I will not guess.{% if question.why %} What is missing: {{ question.why.rstrip('.') }}.{% endif %}</p>
   {% endif %}
+  {% endif %}
 </div>
 {% endif %}
-{% for page in sources %}
-<div id="source-{{ loop.index }}">
-  {% if not page %}<p class="quiet">[{{ loop.index }}] This job is not in your branch any more.</p>
-  {% elif page.key[0] == "job" %}{{ job_card(page, loop.index) }}
-  {% else %}{{ card(page, loop.index) }}{% endif %}
+{% if with_lead %}
+<section class="with-lead" role="status">
+  <h2>Your question is with {{ lead_person[1] if lead_person else "the lead technician" }}</h2>
+  <p>Lead technician, since {{ question.passed_at|clock(zone) }}. The reply appears here.</p>
+  {% if phone %}<p><a class="button second" href="tel:+1{{ phone|replace(" ", "") }}">Call the branch, {{ phone }}</a></p>{% endif %}
+</section>
+{% elif state == "no model" and not question.reply %}
+<div class="choices">
+  <form method="post" action="/questions/{{ question.id }}/again"><button>Try again</button></form>
+  {% if lead_person and not lead_person[2] %}
+  <form method="post" action="/questions/{{ question.id }}/pass-on"><button class="second">Send it to {{ lead_person[1] }}</button></form>
+  {% endif %}
 </div>
-{% endfor %}
+{% elif state in ("unknown", "held back") and not question.reply %}
+<p>{% if lead_person and lead_person[2] %}You are the lead technician of your branch, so it was not sent to anybody.{% else %}Your branch has no lead technician yet. Please ask a colleague.{% endif %}</p>
+{% endif %}
+</div>
+{{ cards.used_sources() }}
+{% if state == "answered" and not question.reply %}
+<div class="choices" role="group" aria-label="Your opinion">
+  {% if question.verdict %}
+  <p role="status">{% if question.verdict == "helped" %}You marked this answer as helpful.{% else %}You marked this answer as wrong.{% endif %}</p>
+  {% endif %}
+  {% if question.verdict != "helped" %}<form method="post" action="/questions/{{ question.id }}/helped"><button class="second">It helped</button></form>{% endif %}
+  {% if question.verdict != "wrong" %}<form method="post" action="/questions/{{ question.id }}/wrong"><button class="second">It is wrong</button></form>{% endif %}
+</div>
+{% endif %}
 {% if others %}
 <h2>{% if sources %}Other pages that may help{% else %}The closest pages{% endif %}</h2>
-{% for page in others %}
-{{ card(page) }}
-{% endfor %}
+{{ cards.closest() }}
 {% endif %}

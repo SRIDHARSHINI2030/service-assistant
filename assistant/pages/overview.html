@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% set wide = true %}
+{% macro share(part) %}{% if total.asked %}{{ (100 * part / total.asked)|round|int }}%{% else %}-{% endif %}{% endmacro %}
+{% macro link(what, number, branch=none) %}{% if number %}<a href="/asked?period={{ period }}&amp;what={{ what }}{% if branch %}&amp;branch={{ branch }}{% endif %}">{{ "{:,}".format(number) }}</a>{% else %}0{% endif %}{% endmacro %}
+{% block title %}Overview{% endblock %}
+{% block main %}
+<h1>{% if period == "all" %}All questions until {{ last|day }}{% else %}{{ first|day }} to {{ last|day }}{% endif %}</h1>
+<nav class="tabs" aria-label="Period">
+  {% for key, name in periods.items() %}<a href="?period={{ key }}"{% if key == period %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+</nav>
+<dl class="tiles">
+  <div><dt>questions asked</dt><dd>{{ "{:,}".format(total.asked) }}</dd></div>
+  <div><dt>answered by the assistant</dt><dd>{{ share(total.answered) }}</dd></div>
+  <div><dt>answered by a lead technician</dt><dd>{{ share(total.replied) }}</dd></div>
+  <div><dt>cost of the model at list price</dt><dd>${{ "%.2f"|format(total.cost_usd) }}</dd></div>
+</dl>
+<h2 id="by-branch">By branch</h2>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="by-branch">
+<table>
+  <thead><tr><th scope="col">Branch</th><th scope="col">Asked</th><th scope="col">Assistant</th><th scope="col">Lead tech.</th><th scope="col">Waiting</th><th scope="col">No answer</th><th scope="col">Wrong</th><th scope="col">Helped</th><th scope="col">Cost</th></tr></thead>
+  <tbody>
+  {% for one in branches %}
+  <tr><th scope="row">{{ one.name }}</th><td>{{ link("", one.asked, loop.index) }}</td><td>{{ link("answered", one.answered, loop.index) }}</td><td>{{ link("replied", one.replied, loop.index) }}</td><td>{{ link("waiting", one.waiting, loop.index) }}</td><td>{{ link("open", one.left_open, loop.index) }}</td><td>{{ link("wrong", one.wrong, loop.index) }}</td><td>{{ one.helped }}</td><td>${{ "%.2f"|format(one.cost_usd) }}</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th scope="row">All</th><td>{{ total.asked }}</td><td>{{ total.answered }}</td><td>{{ total.replied }}</td><td>{{ total.waiting }}</td><td>{{ total.left_open }}</td><td>{{ total.wrong }}</td><td>{{ total.helped }}</td><td>${{ "%.2f"|format(total.cost_usd) }}</td></tr></tfoot>
+</table>
+</div>
+<p class="quiet">"Lead tech." also counts answers of the assistant that were marked as wrong and then answered by a person.</p>
+{% if total.wrong %}
+<section class="with-lead">
+  <h2>Marked as wrong by a technician: {{ total.wrong }}</h2>
+  <p>Each one is shown with its sources, so somebody can see what went wrong.</p>
+  <p><a class="button second" href="/asked?period={{ period }}&amp;what=wrong">Look at them</a></p>
+</section>
+{% endif %}
+<div class="columns">
+<section>
+  <h2>What the manuals do not cover</h2>
+  {% if gaps %}
+  <table>
+    <thead><tr><th scope="col">Asked about</th><th scope="col">Without an answer</th></tr></thead>
+    <tbody>{% for unit, count, no_manual in gaps %}
+    <tr><th scope="row">{% if unit %}<a href="/asked?period={{ period }}&amp;what=unanswered&amp;unit={{ unit|urlencode }}">{{ unit }}</a>{% if no_manual %}<span class="quiet"> no manual</span>{% endif %}{% else %}No unit named{% endif %}</th><td>{{ count }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% for unit, count, no_manual in gaps if no_manual and unit %}{% if loop.first %}<p class="quiet">There is no manual for the {{ unit.split(",")[0] }}. {{ count }} {{ "question" if count == 1 else "questions" }} about it had no answer.</p>{% endif %}{% endfor %}
+  {% else %}<p class="quiet">Every question was answered.</p>{% endif %}
+</section>
+<section>
+  <h2>Which manuals helped</h2>
+  <table>
+    <thead><tr><th scope="col">Manual</th><th scope="col">Answers</th></tr></thead>
+    <tbody>{% for number, title, count in helped %}<tr><th scope="row">{{ title }} <span class="quiet whole">{{ number }}</span></th><td>{{ count }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+</div>
+{% endblock %}

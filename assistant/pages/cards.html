@@ -1,0 +1,54 @@
+{# What the pages of a question share. They are imported with context. #}
+{% macro page_card(page, n=none, heading="") %}
+<a class="source{% if n %} used{% endif %}" href="/manuals/{{ page.short }}/{{ page.sheet }}?question={{ question.id }}">
+  <strong>{% if n %}[{{ n }}] {% endif %}{{ page.number }}, {{ page.name }}</strong>
+  <span>{{ page.title }}</span>
+  {% if heading %}<span class="quiet">{{ heading|truncate(140) }}</span>{% endif %}
+  <span class="go">Show the page</span>
+</a>
+{% endmacro %}
+{% macro job_card(job, n) %}
+<div class="source used">
+  <strong>[{{ n }}] Past job {{ job.number }}, {{ job.finished_on|day }}</strong>
+  <span>{{ job.unit }}, {{ job.kind|lower }}</span>
+  <span>{{ job.note }}</span>
+</div>
+{% endmacro %}
+{% macro kept_card(kept, n) %}
+<div class="source used">
+  <strong>[{{ n }}] {{ names.get(kept.replied_by, "Lead technician") }}, {{ kept.replied_on|day }}</strong>
+  <span class="quiet">Reply to: {{ kept.asked }}</span>
+  <span>{{ kept.answer }}</span>
+</div>
+{% endmacro %}
+{% macro said() %}
+{% for page, text in warnings %}
+{% set first, rest = text|beginning %}
+<section class="warning" aria-label="Warning in the manual">
+  <h2>Warning in the manual, {{ page.name }}</h2>
+  {% if text %}<p>{{ first }}</p>
+  {% if rest %}<details><summary>Read all of this warning</summary><p>{{ rest }}</p></details>{% endif %}
+  {% else %}<p>Look at the page before you begin.</p>{% endif %}
+</section>
+{% endfor %}
+<div class="said{% if question.sentences|length > 2 %} steps{% endif %}">
+  {% for one in question.sentences %}
+  <p>{{ one.text }} <a href="#source-{{ source_of(one) }}" aria-label="Source {{ source_of(one) }}">[{{ source_of(one) }}]</a></p>
+  {% endfor %}
+</div>
+{% endmacro %}
+{% macro used_sources() %}
+{% for source in sources %}
+<div id="source-{{ loop.index }}">
+  {% if not source %}<p class="quiet">[{{ loop.index }}] This source is not there any more.</p>
+  {% elif source.key[0] == "job" %}{{ job_card(source, loop.index) }}
+  {% elif source.key[0] == "reply" %}{{ kept_card(source, loop.index) }}
+  {% else %}{{ page_card(source, loop.index, heading_of(source)) }}{% endif %}
+</div>
+{% endfor %}
+{% endmacro %}
+{% macro closest() %}
+{% for page in others %}
+{{ page_card(page, none, page.headings[0][1] if page.headings else "") }}
+{% endfor %}
+{% endmacro %}

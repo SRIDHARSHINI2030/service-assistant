@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "cards.html" as cards with context %}
+{% block title %}Question{% endblock %}
+{% block main %}
+<p><a href="/asked">All questions</a></p>
+<h1 class="asked">{{ question.body }}</h1>
+<p class="quiet">{{ names.get(question.asked_by, "") }}, {{ more[0] }}, {{ question.asked_at|clock(zone) }}</p>
+{% if question.verdict %}<p>{{ names.get(question.asked_by, "The technician") }} marked the answer {{ "as wrong" if question.verdict == "wrong" else "as helpful" }}.</p>{% endif %}
+{% if question.outcome == "answered" %}
+<h2>The answer of the assistant</h2>
+{{ cards.said() }}
+{{ cards.used_sources() }}
+{% else %}
+<h2>No answer</h2>
+<p>{% if question.outcome == "held back" %}The assistant wrote an answer that did not hold when it was compared with its source: {% endif %}{{ question.why or "" }}</p>
+{% endif %}
+{% if question.reply %}
+<section class="reply"><h2>Reply of {{ names.get(question.replied_by, "the lead technician") }}</h2><p class="lines">{{ question.reply }}</p>
+<p class="quiet">{{ question.replied_at|clock(zone) }}{% if question.kept %}. Kept for the branch{% endif %}</p></section>
+{% elif question.passed_at %}<p>Waiting for the lead technician since {{ question.passed_at|clock(zone) }}.</p>{% endif %}
+{% if more[1] %}<p class="quiet">{{ more[1] }}, {{ "{:,}".format(more[2]) }} tokens in, {{ "{:,}".format(more[3]) }} out{% if more[4] is not none %}, {{ "%.2f"|format(more[4] * 100) }} cents at list price{% endif %}. Search {{ more[5] }} ms, model {{ "%.1f"|format(more[6] / 1000) }} s.</p>{% endif %}
+{% endblock %}

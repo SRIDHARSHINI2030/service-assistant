@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from assistant.check import tokens
 from assistant.model import RULES, as_material, proposal
 from assistant.search import Page
 
@@ -20,6 +21,12 @@ def test_the_answer_is_read_from_the_reply():
 def test_an_empty_character_becomes_the_degree_sign_or_a_space():
     answer = proposal(reply('{"sentences": [{"text": "Above 70\\u0000F, not\\u0000more."}]}'))
     assert answer["sentences"][0]["text"] == "Above 70\u00b0F, not more."
+
+
+def test_signs_that_the_model_cannot_copy():
+    answer = proposal(reply('{"sentences": [{"text": "At 32&#176;F.", "source": 1, "quotes": ["32&#176;F &amp; more"]}]}'))
+    assert (answer["sentences"][0]["text"], answer["sentences"][0]["quotes"]) == ("At 32\u00b0F.", ["32\u00b0F & more"])
+    assert tokens("6 +/- 1/2 F") == tokens("6 \u00b1 1/2\u00b0F")
 
 
 @pytest.mark.parametrize("data", [{}, [], {"candidates": []}, {"candidates": [{"finishReason": "SAFETY"}]}, reply(""), reply("It is 42."),

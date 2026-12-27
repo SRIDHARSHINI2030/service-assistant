@@ -1,4 +1,4 @@
-"""Finds the manual pages and the past jobs that fit a question."""
+"""Finds the manual pages, past jobs and kept replies of the lead technician that fit a question."""
 
 import re
 import time
@@ -11,6 +11,7 @@ from assistant import meaning
 
 HOW_MANY = 10  # pages
 HOW_MANY_JOBS = 10
+HOW_MANY_REPLIES = 3
 
 
 @dataclass
@@ -79,6 +80,45 @@ class Job:
 
 
 @dataclass
+class Kept:
+    """A reply of the lead technician that was kept, without the names of customers."""
+    id: int
+    asked: str
+    answer: str
+    units: list
+    replied_by: int
+    replied_on: date
+
+    headings = ()
+    heading = ""
+    number = ""
+
+    @property
+    def name(self):
+        return f"kept reply {self.id}"
+
+    label = name
+
+    @property
+    def unit(self):
+        return ", ".join(self.units)
+
+    title = unit
+
+    @property
+    def text(self):
+        return f"Question: {self.asked}\nReply: {self.answer}" + (f"\nUnit: {self.unit}" if self.units else "")
+
+    @property
+    def lines(self):
+        return [[0, n, 0, n, line, 0, n] for n, line in enumerate(self.text.split("\n"))]
+
+    @property
+    def key(self):
+        return ("reply", self.id)
+
+
+@dataclass
 class Units:
     """What the question names. Units without a manual have only past jobs."""
     manuals: list
@@ -99,15 +139,22 @@ def units_named(question, names):
     return [key for key, all_names in names.items() if any(pattern(name).search(question) for name in all_names)]
 
 
-_names = {"until": 0.0, "manuals": {}, "others": {}}  # the same for everybody, looked up again every few minutes
+_names = {"until": 0.0, "manuals": {}, "titles": {}, "others": {}}  # the same for everybody, looked up again every few minutes
 
 
 def units_in(db, question):
     if time.monotonic() > _names["until"]:
-        manuals = dict(db.execute("select id, names from assist.manual").fetchall())
+        rows = db.execute("select id, names, title from assist.manual").fetchall()
         without = [name for name, manual in db.execute("select name, manual_id from assist.unit_names()") if not manual]
-        _names.update(until=time.monotonic() + 300, manuals=manuals, others={name: [name.split(",")[0]] for name in without})
+        _names.update(until=time.monotonic() + 300, manuals={key: names for key, names, _ in rows}, titles={key: title for key, _, title in rows},
+                      others={name: [name.split(",")[0]] for name in without})
     return Units(units_named(question, _names["manuals"]), units_named(question, _names["others"]))
+
+
+def about(db, question, manual=None):
+    """The units of a question by their names, for the replies and for the owner's page."""
+    found = units_in(db, question)
+    return [_names["titles"][key] for key in ([manual] if manual else found.manuals)] + ([] if manual else found.others)
 
 
 def find(db, question, manual=None, how_many=HOW_MANY):
@@ -142,6 +189,21 @@ def read_jobs(db, ids):
            from unnest(%s::bigint[]) with ordinality as wanted (job_id, place) join assist.past_job p using (job_id)
            order by wanted.place""", (ids,)).fetchall()
     return [Job(*row) for row in rows]
+
+
+def find_replies(db, question, manual=None, how_many=HOW_MANY_REPLIES):
+    """Kept replies of the own branch, which the row rule sees to."""
+    ids = db.execute("select reply_id from assist.find_replies(%s, %s::halfvec, %s::text[], %s)",
+                     (question, meaning.as_text(meaning.of_question(question)), about(db, question, manual), how_many)).fetchall()
+    return read_replies(db, [key for (key,) in ids])
+
+
+def read_replies(db, ids):
+    rows = db.execute(
+        """select r.id, r.asked, r.answer, r.units, r.replied_by, r.replied_at::date
+           from unnest(%s::bigint[]) with ordinality as wanted (id, place) join assist.reply r using (id)
+           order by wanted.place""", (ids,)).fetchall()
+    return [Kept(*row) for row in rows]
 
 
 def read(db, places):

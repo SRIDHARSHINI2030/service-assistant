@@ -4,6 +4,7 @@ It gets the question and the sources that were found, nothing else, and has no t
 change anything. What comes back is only a proposal, assistant/check.py decides whether it is shown.
 """
 
+import html
 import json
 import re
 import time
@@ -13,15 +14,21 @@ import httpx
 
 from assistant.settings import setting
 
+# US dollars for a million tokens in and out, the list prices of December 27, 2026. A model that is not here has no known price.
+PRICES = {"gemini-3.5-flash-lite": (0.30, 2.50), "gemini-3.8-flash": (0.75, 3.75)}
+AGAIN = (0.7, 2)  # seconds to wait before the next tries, when the servers of the model are busy
+
 ADDRESS = "https://generativelanguage.googleapis.com/v1beta"
 MODEL = "gemini-3.5-flash-lite"
 THINKING = "low"  # two runs on the 50 open questions: 48 and 48 right, with its own preset, minimal, 47 and 45
 
 RULES = """\
 You help the technicians of a heating and cooling company. A technician stands in front of a unit and asks a question.
-Answer only from the numbered sources below. There are two kinds:
+Answer only from the numbered sources below. There are up to three kinds:
 - A manual page says how a unit is built, and how to check, repair and run it.
 - A past job says what a technician of the same branch found and did once, on one unit of a customer.
+- A kept reply is what the lead technician of the branch answered to an earlier question. If the question now is about the same thing on \
+the same unit, that reply is the answer.
 
 How to answer:
 - Say what the technician needs to know or do, in one to four short sentences of plain American English.
@@ -86,6 +93,12 @@ class Reply:
     tokens_out: int      # with what the model thinks before it writes, which costs the same
     milliseconds: int
 
+    @property
+    def cost(self):
+        """What the answer costs at list price, or None."""
+        price = PRICES.get(self.model)
+        return price and round((self.tokens_in * price[0] + self.tokens_out * price[1]) / 1_000_000, 6)
+
 
 def as_material(question, sources):
     parts = []
@@ -94,8 +107,10 @@ def as_material(question, sources):
             parts.append(f"SOURCE {n}, manual page. {source.title}. Units: {source.unit}. Page {source.label}. "
                          f"Section: {source.heading or 'not known'}\n{source.text}")
         else:
-            parts.append(f"SOURCE {n}, past job of this branch\n{source.text}")
-    return "\n\n".join([*parts, f"QUESTION OF THE TECHNICIAN\n{question}"])
+            kind = "past job of this branch" if source.key[0] == "job" else "kept reply of the lead technician of this branch"
+            parts.append(f"SOURCE {n}, {kind}\n{source.text}")
+    # The model often cannot copy this sign. The check takes both for the same.
+    return "\n\n".join([*parts, f"QUESTION OF THE TECHNICIAN\n{question}"]).replace("\u00b1", "+/-")
 
 
 def proposal(data):
@@ -105,6 +120,10 @@ def proposal(data):
     answer = json.loads(re.sub(r"\\u0000(?=[FC])", "\u00b0", text).replace("\\u0000", " "))
     if not isinstance(answer["sentences"], list):
         raise TypeError
+    # At other times it comes as "&#176;".
+    for one in answer["sentences"]:
+        if isinstance(one, dict) and isinstance(one.get("text"), str) and isinstance(one.get("quotes"), list):
+            one["text"], one["quotes"] = html.unescape(one["text"]), [html.unescape(str(quote)) for quote in one["quotes"]]
     return answer
 
 
@@ -117,15 +136,22 @@ def ask(question, sources, seconds=20):
             "contents": [{"role": "user", "parts": [{"text": as_material(question, sources)}]}],
             "generationConfig": settings}
     start = time.perf_counter()
-    try:
-        response = httpx.post(f"{setting('MODEL_ADDRESS', ADDRESS)}/models/{model}:generateContent", json=body, timeout=seconds,
-                              headers={"x-goog-api-key": setting("GEMINI_API_KEY")})
-    except httpx.TimeoutException:
-        raise NoModel("The assistant takes too long to answer.") from None
-    except httpx.HTTPError:
-        raise NoModel("The assistant cannot be reached.") from None
+    for wait in (*AGAIN, None):
+        left = seconds - (time.perf_counter() - start)
+        try:
+            response = httpx.post(f"{setting('MODEL_ADDRESS', ADDRESS)}/models/{model}:generateContent", json=body, timeout=max(left, 0.5),
+                                  headers={"x-goog-api-key": setting("GEMINI_API_KEY")})
+        except httpx.TimeoutException:
+            raise NoModel("The assistant takes too long to answer.") from None
+        except httpx.HTTPError:
+            raise NoModel("The assistant cannot be reached.") from None
+        if response.status_code != 503 or wait is None or wait > left:
+            break
+        time.sleep(wait)
     if response.status_code == 429:
         raise NoModel("The assistant has reached its limit of questions for now.")
+    if response.status_code == 503:
+        raise NoModel("The assistant is overloaded at the moment.")
     if response.status_code != 200:
         raise NoModel(f"The assistant does not work at the moment (error {response.status_code}).")
     try:

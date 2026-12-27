@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}To answer{% endblock %}
+{% macro row(one) %}
+<li><a href="/to-answer/{{ one.id }}">{{ one.body }}</a>
+  <span class="quiet">{{ names.get(one.asked_by, "A colleague") }}, {{ one.passed_at|clock(zone) }}{% if one.verdict == "wrong" %}. Marked as wrong{% endif %}</span></li>
+{% endmacro %}
+{% block main %}
+<h1>{% if not open_ones %}No question is waiting{% elif open_ones|length == 1 %}1 question is waiting{% else %}{{ open_ones|length }} questions are waiting{% endif %}</h1>
+<p id="more" role="status" data-shown="{{ open_ones|length }}" hidden><a href="/to-answer">New questions have come in. Show them</a></p>
+{% if open_ones %}
+<ul class="list">{% for one in open_ones %}{{ row(one) }}{% endfor %}</ul>
+{% else %}
+<p class="quiet">Questions that the assistant could not answer, and answers that a technician marked as wrong, appear here.</p>
+{% endif %}
+{% if done %}
+<h2>Your last replies</h2>
+<ul class="list">{% for one in done %}{{ row(one) }}{% endfor %}</ul>
+{% endif %}
+{% endblock %}

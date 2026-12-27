@@ -25,7 +25,7 @@
 <ul class="list">
   {% for one in latest %}
   <li><a href="/questions/{{ one.id }}">{{ one.body }}</a>
-    <span class="quiet">{{ one.asked_at|day }}{% if one.outcome != "answered" %}, no answer{% endif %}</span></li>
+    <span class="quiet">{{ one.asked_at|day }}{% if one.reply %}, <strong>reply of the lead technician</strong>{% elif one.passed_at %}, with the lead technician{% elif one.outcome != "answered" %}, no answer{% endif %}</span></li>
   {% endfor %}
 </ul>
 {% endif %}
