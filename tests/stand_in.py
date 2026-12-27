@@ -1,0 +1,65 @@
+"""Takes the place of the language model in the tests and when there is no key.
+
+    python -m tests.stand_in 8401
+
+It speaks like the real one, but only knows the answers in right_answers.jsonl. To every other question it says
+that the pages do not hold the answer. Four words in a question make it misbehave: "hang", "refuse", "nonsense"
+and "invent".
+"""
+
+import json
+import re
+import sys
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import ClassVar
+
+from tests.planted import lines, questions
+
+SLOW = 30  # seconds
+
+
+class StandIn(BaseHTTPRequestHandler):
+    asked: ClassVar[list] = []  # everything that was sent, so that a test can search it
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        text = body["contents"][0]["parts"][0]["text"]
+        StandIn.asked.append(text)
+        pages, question = text.rsplit("QUESTION OF THE TECHNICIAN\n", 1)
+        if "refuse" in question:
+            return self.reply(429, {"error": {"code": 429, "message": "limit reached"}})
+        if "nonsense" in question:
+            return self.reply(200, {"candidates": [{"content": {"parts": [{"text": "It is 42."}]}}]})
+        if "hang" in question:
+            time.sleep(SLOW)
+        answer = {"answered": False, "sentences": [], "missing": "the pages found do not say it"}
+        for sentences in (one["sentences"] for one in ANSWERS if one["asked"] == question.strip()):
+            places = {label: int(number) for number, label in re.findall(r"^PAGE (\d+): .* Page (\S+)\. Section", pages, re.MULTILINE)}
+            answer = {"answered": True, "missing": "", "sentences": [one | {"page": places.get(one["page"], 0)} for one in sentences]}
+        if "invent" in question:
+            answer = {"answered": True, "missing": "", "sentences": [{"text": "Set it to 99 psig.", "page": 1, "quotes": ["Set it to 99 psig."]}]}
+        return self.reply(200, {"candidates": [{"content": {"parts": [{"text": json.dumps(answer)}]}, "finishReason": "STOP"}],
+                                "usageMetadata": {"promptTokenCount": len(text) // 4, "candidatesTokenCount": 60}})
+
+    def reply(self, status, content):
+        data = json.dumps(content).encode()
+        self.send_response(status)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *_):
+        pass
+
+
+ANSWERS = [answer | {"asked": questions()[answer["question"]]["question"]} for answer in lines("right_answers.jsonl")]
+
+
+def serve(port=0):
+    return ThreadingHTTPServer(("127.0.0.1", port), StandIn)
+
+
+if __name__ == "__main__":
+    serve(int(sys.argv[1]) if len(sys.argv) > 1 else 8401).serve_forever()

@@ -4,15 +4,20 @@ import os
 import secrets
 import subprocess
 import sys
+import threading
+import time
 from urllib.parse import urlsplit, urlunsplit
 
+import httpx
 import psycopg
 import pytest
+import uvicorn
 
 from assistant.migrate import migrate
 from assistant.settings import ROOT, setting
 from jobs.fill import fill
 from manuals.load import load
+from tests import stand_in as stand_in_server
 
 BRANCHES = {1: "louisville", 2: "nashville", 3: "lexington", 4: "evansville", 5: "bowlinggreen"}
 
@@ -76,3 +81,48 @@ def as_person(urls, session_key):
     yield connect
     for db in open_ones:
         db.close()
+
+
+@pytest.fixture(scope="session")
+def stand_in():
+    """The server that takes the place of the model. What it was sent is in stand_in.asked."""
+    server = stand_in_server.serve()
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    stand_in_server.StandIn.address = f"http://127.0.0.1:{server.server_port}"
+    yield stand_in_server.StandIn
+    server.shutdown()
+
+
+@pytest.fixture(scope="session")
+def site(urls, stand_in):
+    """The assistant itself, running with the test database and the stand-in."""
+    os.environ |= {"DATABASE_URL": urls["web"], "MODEL_ADDRESS": stand_in.address, "GEMINI_API_KEY": "key-of-the-tests", "SECURE_COOKIE": "no",
+                   "MANUALS_FOLDER": "tests/manuals"}
+    from assistant.database import pool
+    from assistant.web import app
+    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    while not server.started:
+        time.sleep(0.05)
+    yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+    server.should_exit = True
+    thread.join(10)
+    pool().close()
+
+
+@pytest.fixture
+def visitor(site):
+    """A browser without a screen. visitor("technician1.nashville@example.com") is signed in already."""
+    open_ones = []
+
+    def make(email=None):
+        client = httpx.Client(base_url=site, headers={"origin": site}, timeout=30)
+        open_ones.append(client)
+        if email:
+            assert client.post("/sign-in", data={"email": email, "password": "only for tests"}).headers["location"] == "/"
+        return client
+
+    yield make
+    for client in open_ones:
+        client.close()
