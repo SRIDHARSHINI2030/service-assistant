@@ -1,13 +1,14 @@
 """Reads the manuals into manuals/pages, one file for each manual and one line for each page.
 
-    python manuals/read.py                 all manuals, about half an hour
+    python manuals/read.py                 all manuals, some minutes
     python manuals/read.py ac-9000         one of them
 
 The pages were typeset again before they were published, so most of the text is stored in the file. Figures,
 some tables and the WARNING and CAUTION boxes are pictures. These parts are read with Tesseract.
 
-A page has its number in the file (sheet), the number printed on it (label), its size in points, and its
-lines from top to bottom: left, top, right, bottom, text, and 1 if the line was read from a picture.
+A page has its number in the file (sheet), the number printed on it (label), its size in points, and its text
+from top to bottom in pieces: left, top, right, bottom, text, 1 if it was read from a picture, and the number
+of the line. A line has more than one piece when it runs through the columns of a table.
 """
 
 import csv
@@ -23,6 +24,7 @@ from difflib import SequenceMatcher
 
 import pypdfium2 as pdfium
 import pytesseract
+from PIL import ImageFilter, ImageOps
 from pypdfium2 import raw
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -54,13 +56,18 @@ def stored_words(page, height):
     return words
 
 
-def picture_parts(page, height):
-    """Boxes of the pictures on a page. A figure is often stored in slices, which are put together here."""
+def picture_boxes(page, height):
+    """Boxes of the pictures on a page."""
     boxes = []
     for item in page.get_objects():
         if item.type == raw.FPDF_PAGEOBJ_IMAGE:
             left, bottom, right, top = item.get_bounds()
             boxes.append([left, height - top, right, height - bottom])
+    return boxes
+
+
+def join_slices(boxes):
+    """A figure is often stored in slices. They are put together, so that a label is not cut in two."""
     joined = True
     while joined:
         joined = False
@@ -76,25 +83,42 @@ def picture_parts(page, height):
     return [box for box in boxes if box[2] - box[0] > 20 and box[3] - box[1] > 7]
 
 
+# Where the word stands inside its frame: left, top, right, bottom as shares of the picture, and whether it is
+# white on black. The boxes of the eight manuals have four styles, some with a shadow at the right and below.
+CUTS = ((0.12, 0.2, 0.88, 0.8, False), (0.08, 0.14, 0.8, 0.7, False), (0, 0, 1, 1, False), (0.03, 0.06, 0.84, 0.76, False),
+        (0.06, 0.12, 0.94, 0.88, False), (0.1, 0.2, 0.9, 0.95, False), (0.18, 0.28, 0.82, 0.72, False), (0.3, 0, 1, 1, False),
+        (0.26, 0.2, 1, 1, True), (0.32, 0.34, 0.97, 0.9, True), (0.45, 0.3, 0.98, 0.95, True))
+
+
 def sign(crop):
-    """WARNING, CAUTION or NOTE when the picture is one of these boxes. The frame disturbs, so it is cut away."""
+    """WARNING, CAUTION or NOTE when the picture is one of these boxes. A warning that is missed could hurt somebody,
+    so every way is tried before a picture counts as something else."""
     w, h = crop.size
-    for dx, dy in ((0.12, 0.2), (0.0, 0.0), (0.06, 0.12), (0.18, 0.28), (0.25, 0.3)):
-        inner = crop.crop((int(w * dx), int(h * dy), int(w * (1 - dx)), int(h * (1 - dy))))
-        found = re.sub("[^A-Z]", "", pytesseract.image_to_string(inner, config="--psm 8").upper())
-        for word in SIGNS:
-            if found and SequenceMatcher(None, found, word).ratio() > 0.75:
-                return word
+    for thinner in (False, True):
+        for left, top, right, bottom, white in CUTS:
+            inner = crop.crop((int(w * left), int(h * top), int(w * right), int(h * bottom)))
+            inner = ImageOps.expand(ImageOps.invert(inner) if white else inner, 12, 255)
+            if thinner:
+                inner = inner.filter(ImageFilter.MaxFilter(3))
+            found = re.sub("[^A-Z]", "", pytesseract.image_to_string(inner, config="--psm 7").upper())
+            for word in SIGNS:
+                if found and SequenceMatcher(None, found, word).ratio() > 0.75:
+                    return word
     return None
 
 
-def picture_words(page, box, picture):
+def may_be_sign(box):
+    width, height = box[2] - box[0], box[3] - box[1]
+    return 35 < width < 220 and 9 < height < 75 and width > 1.3 * height
+
+
+def cut_out(picture, box):
+    return picture.crop(tuple(int(v * SCALE) for v in box))
+
+
+def picture_words(box, picture):
     left, top, right, bottom = box
-    crop = picture.crop((int(left * SCALE), int(top * SCALE), int(right * SCALE), int(bottom * SCALE)))
-    if right - left < 220 and bottom - top < 75:
-        word = sign(crop)
-        if word:
-            return [(left, top, right, bottom, word, 1)]
+    crop = cut_out(picture, box)
     if min(crop.size) < 20:
         return []
     page_like = right - left > 300 and bottom - top > 350
@@ -113,10 +137,15 @@ def inside(word, boxes):
     return any(b[0] <= x <= b[2] and b[1] <= y <= b[3] for b in boxes)
 
 
+def is_sign(word):
+    return word[5] == 1 and word[4] in SIGNS
+
+
 def to_lines(words):
-    """Puts words that stand beside each other into a line. A wide gap, as between columns of a table, becomes " | "."""
+    """Puts words that stand beside each other into a line. A wide gap, as between columns of a table, ends a piece.
+    Pieces of the same line follow each other and have the same line number."""
     rows = []
-    for word in sorted(words, key=lambda w: (w[1] + w[3]) / 2):
+    for word in sorted((w for w in words if not is_sign(w)), key=lambda w: (w[1] + w[3]) / 2):
         middle = (word[1] + word[3]) / 2
         for row in reversed(rows[-3:]):
             if abs(row["middle"] - middle) < 0.45 * max(6, min(row["height"], word[3] - word[1])):
@@ -124,24 +153,28 @@ def to_lines(words):
                 break
         else:
             rows.append({"middle": middle, "height": word[3] - word[1], "words": [word]})
-    lines = []
-    for row in rows:
+    rows += [{"middle": (w[1] + w[3]) / 2, "height": w[3] - w[1], "words": [w]} for w in words if is_sign(w)]
+    rows.sort(key=lambda row: row["middle"])
+
+    pieces = []
+    for number, row in enumerate(rows):
         row["words"].sort()
-        text, before = "", None
+        parts = []
         for i, word in enumerate(row["words"]):
-            if before is not None:
-                gap = word[0] - before
-                # In one manual the last letter of a line stands a little apart: "performin g".
-                torn = gap < 2.95 and (word[4] in ".,;:)" or (len(word[4]) == 1 and i == len(row["words"]) - 1))
-                text += " | " if gap > 1.6 * max(8, row["height"]) else "" if torn else " "
-            text += word[4]
-            before = word[2]
-        text = re.sub(r"\s*(?:[.\u2026]\s*){4,}", " | ", text)
-        text = re.sub(r"(?:\s*\|\s*)+", " | ", text).strip(" |")
-        if text:
-            boxes = list(zip(*row["words"]))
-            lines.append([min(boxes[0]), min(boxes[1]), max(boxes[2]), max(boxes[3]), text, max(boxes[5])])
-    return lines
+            gap = word[0] - row["words"][i - 1][2] if i else 0
+            if not i or gap > 1.6 * max(8, row["height"]):
+                parts.append([word])
+                continue
+            # In one manual the last letter of a line stands a little apart: "performin g".
+            torn = gap < 2.95 and (word[4] in ".,;:)" or (len(word[4]) == 1 and i == len(row["words"]) - 1))
+            parts[-1].append((*word[:4], word[4] if torn else " " + word[4], word[5]))
+        for part in parts:
+            boxes = list(zip(*part, strict=True))
+            # A row of dots, as in a table of contents, separates like a gap.
+            for text in re.split(r"\s*(?:[.\u2026]\s*){4,}", "".join(boxes[4])):
+                if text.strip(" .|"):
+                    pieces.append([min(boxes[0]), min(boxes[1]), max(boxes[2]), max(boxes[3]), text.strip(), max(boxes[5]), number])
+    return pieces
 
 
 def gutter(words, width):
@@ -166,19 +199,21 @@ def read_page(job):
     page = document[index]
     width, height = page.get_size()
     words = stored_words(page, height)
-    parts = picture_parts(page, height)
-    if parts:
+    boxes = picture_boxes(page, height)
+    if boxes:
         picture = page.render(scale=SCALE, grayscale=True).to_pil()
-        for box in parts:
-            new = picture_words(page, box, picture)
-            words += [w for w in new if not inside(w, [o for o in words if not o[5]])]
+        signs = [(box, sign(cut_out(picture, box))) for box in boxes if may_be_sign(box)]
+        words += [(*box, word, 1) for box, word in signs if word]
+        for box in join_slices([box for box in boxes if box not in [found for found, word in signs if word]]):
+            words += [w for w in picture_words(box, picture) if not inside(w, words)]
     split = gutter(words, width)
     if split:
-        lines = to_lines([w for w in words if w[2] <= split + 5]) + to_lines([w for w in words if w[2] > split + 5])
+        first = to_lines([w for w in words if w[2] <= split + 5])
+        lines = first + [[*piece[:6], piece[6] + len(first)] for piece in to_lines([w for w in words if w[2] > split + 5])]
     else:
         lines = to_lines(words)
     return {"sheet": index + 1, "label": None, "size": [round(width), round(height)],
-            "lines": [[*(round(v) for v in line[:4]), line[4], line[5]] for line in lines]}
+            "lines": [[*(round(v) for v in line[:4]), *line[4:]] for line in lines]}
 
 
 LABEL = re.compile(r"(?:CHANGE\s*\d+\s*)?((?:Index|[A-Z]|\d{1,2})\s?[-\u2013]\s?\d(?:\s?\d){0,2}(?:\.\s?\d{1,2})?|[ivxl]{1,6}|[a-h])"
@@ -187,16 +222,18 @@ LABEL = re.compile(r"(?:CHANGE\s*\d+\s*)?((?:Index|[A-Z]|\d{1,2})\s?[-\u2013]\s?
 
 def find_label(page):
     """The number printed under the last line of the page, or at its head in some manuals."""
-    lines = sorted(page["lines"], key=lambda line: line[1])
-    if not lines:
+    pieces = sorted(page["lines"], key=lambda piece: piece[1])
+    if not pieces:
         return None
-    last = lines[-1]
-    foot = [line for line in lines[::-1][:3] if line[1] > last[1] - 14 or line[1] > 0.88 * page["size"][1]]
-    head = [line for line in lines[:2] if line[3] < 0.1 * page["size"][1]]
-    for line in foot + head:
-        text = line[4].replace(" | ", " ")
-        for piece in (text, *line[4].split(" | ")):
-            match = LABEL.fullmatch(piece.strip())
+    rows = {}
+    for piece in pieces:
+        rows.setdefault(piece[6], []).append(piece)
+    foot = [piece for piece in pieces[::-1][:4] if piece[1] > pieces[-1][1] - 14 or piece[1] > 0.88 * page["size"][1]]
+    head = [piece for piece in pieces[:3] if piece[3] < 0.1 * page["size"][1]]
+    for piece in foot + head:
+        whole = " ".join(other[4] for other in sorted(rows[piece[6]]))
+        for text in (whole, piece[4]):
+            match = LABEL.fullmatch(text)
             if match:
                 return re.sub(r"\s", "", match[1]).replace("\u2013", "-")
     return None
