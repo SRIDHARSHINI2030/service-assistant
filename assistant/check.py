@@ -15,6 +15,7 @@ This proves that the words are on the page. It cannot prove that they answer the
 
 import re
 from dataclasses import dataclass
+from statistics import median_low
 
 LEAST_COMMON_WORDS = 0.5
 FEWEST_WORDS = 2  # in a quote
@@ -59,6 +60,7 @@ class Checked:
     source: object         # the page or the past job it rests on
     marks: list            # boxes on the page: [left, top, right, bottom]
     heading: str           # of the part of the page where they are
+    pieces: list           # the numbers of the marked pieces
 
 
 class Refused(Exception):
@@ -188,7 +190,8 @@ def denied_words(text):
     return found
 
 
-def check_sentence(sentence, sources, question):
+def check_sentence(sentence, sources, question, near=None):
+    """near: the piece of the page around which the other sentences stand."""
     if not isinstance(sentence, dict):
         raise Refused("not a sentence with its page and its quotes")
     text, place, quotes = without_metric(str(sentence.get("text") or "")).strip(), sentence.get("source"), sentence.get("quotes") or []
@@ -210,7 +213,7 @@ def check_sentence(sentence, sources, question):
         words = tokens(part)
         if not words:
             continue
-        places = page.places(words, near=min(marks, default=None))
+        places = page.places(words, near=min(marks, default=near))
         if places is None and any(above[n:n + len(words)] == words for n in range(len(above))):
             continue  # the line that names the unit above the page. True, but it proves nothing
         if places is None:
@@ -280,7 +283,7 @@ def check_sentence(sentence, sources, question):
         raise Refused(f"says something else than the page: {text}")
     first = page.pieces[min(marks)][6]
     heading = next((heading for line, heading in reversed(source.headings) if line <= first), "")
-    return Checked(text, source, [page.pieces[n][:4] for n in sorted(marks)], heading)
+    return Checked(text, source, [page.pieces[n][:4] for n in sorted(marks)], heading, sorted(marks))
 
 
 def check(answer, sources, question):
@@ -288,4 +291,10 @@ def check(answer, sources, question):
     sentences = answer.get("sentences") or []
     if not sentences:
         raise Refused("no sentence")
-    return [check_sentence(sentence, sources, question) for sentence in sentences]
+    checked = [check_sentence(sentence, sources, question) for sentence in sentences]
+    # In a fault table the same step often stands under two faults. It is marked where the rest of the answer stands.
+    for n, sentence in enumerate(sentences):
+        others = [piece for m, one in enumerate(checked) if m != n and one.source is checked[n].source for piece in one.pieces]
+        if others:
+            checked[n] = check_sentence(sentence, sources, question, near=median_low(others))
+    return checked

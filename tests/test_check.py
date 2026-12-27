@@ -140,3 +140,14 @@ def test_a_name_from_the_question_must_stand_in_the_source(answers, text, passes
     else:
         with pytest.raises(Refused, match="does not stand on"):
             check({"sentences": [sentence]}, pages, asked)
+
+
+def test_a_step_that_stands_under_two_faults_is_marked_under_the_right_one(answers):
+    """"Check for loose or damaged electrical connectors" is step 1 of fault 9 and of fault 10 on page 4-41."""
+    pages, place = answers.pages("O020", "4-41")
+    first = {"text": "Check for loose or damaged electrical connectors.", "source": place, "quotes": ["Check for loose or damaged electrical connectors"]}
+    rest = [{**one, "source": place} for one in answers.right["O020"]]
+    checked = check({"sentences": [first, *rest]}, pages, answers.questions["O020"]["question"])
+    fault_10 = next(top for _, top, _, _, text, *_ in pages[place - 1].lines if "NOT IN LO HEAT MODE" in text)
+    assert min(top for _, top, _, _ in checked[0].marks) > fault_10
+    assert "NOT IN LO HEAT" in checked[0].heading
