@@ -10,7 +10,9 @@ from itertools import groupby
 import psycopg
 from psycopg.types.json import Jsonb
 
+from assistant.meaning import as_text
 from assistant.settings import ROOT, setting
+from manuals.vectors import passages, vectors
 
 
 def text_of(page):
@@ -24,8 +26,10 @@ def load(db):
     count = 0
     for manual in manuals:
         (key,) = db.execute(
-            """insert into assist.manual (short, number, title, unit) values (%(short)s, %(number)s, %(title)s, %(unit)s)
-               on conflict (short) do update set number = excluded.number, title = excluded.title, unit = excluded.unit
+            """insert into assist.manual (short, number, title, unit, names)
+               values (%(short)s, %(number)s, %(title)s, %(unit)s, string_to_array(%(names)s, '; '))
+               on conflict (short) do update
+                 set number = excluded.number, title = excluded.title, unit = excluded.unit, names = excluded.names
                returning id""", manual).fetchone()
         db.execute("delete from assist.page where manual_id = %s", (key,))
         text = (ROOT / "manuals" / "pages" / f"{manual['short']}.jsonl").read_text(encoding="utf-8")
@@ -33,6 +37,10 @@ def load(db):
             for page in map(json.loads, text.splitlines()):
                 copy.write_row((key, page["sheet"], page["label"], *page["size"], Jsonb(page["lines"]), text_of(page)))
                 count += 1
+        found = passages(manual["short"])
+        with db.cursor().copy("copy assist.passage (manual_id, sheet, first_line, last_line, heading, body, meaning) from stdin") as copy:
+            for passage, vector in zip(found, vectors(manual["short"], found), strict=True):
+                copy.write_row((key, passage.sheet, passage.first, passage.last, passage.heading, passage.text, as_text(vector)))
     return len(manuals), count
 
 
