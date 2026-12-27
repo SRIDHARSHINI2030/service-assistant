@@ -1,6 +1,7 @@
 """Right answers, and the same answers with mistakes planted in them.
 
-    python -m tests.planted      writes a list of all mistakes and what the check said
+    python -m tests.planted                                       the mistakes below, and what the check said
+    python -m tests.planted open_gemini-3.5-flash-lite_3          50 mistakes in answers that the model gave
 
 50 mistakes were written by hand, in planted_mistakes.jsonl. More are made by a rule: every number in every right
 sentence is changed in four ways, and every sentence is moved to each of the other pages that the search found.
@@ -8,13 +9,18 @@ sentence is changed in four ways, and every sentence is moved to each of the oth
 
 import csv
 import json
+import random
 import re
+import sys
 
 import psycopg
 
-from assistant.check import PageText, Refused, check_sentence, tokens
+from assistant.check import PageText, Refused, check, check_sentence, tokens
 from assistant.search import find, read
 from assistant.settings import ROOT, setting
+from questions.run import rows_of
+
+NUMBER = r"(?<![\w.,/-])\d[\d,]*(?:\.\d+)?(?![\w/-])"
 
 
 def lines(name):
@@ -64,7 +70,7 @@ class Answers:
         for key, sentences in self.right.items():
             for sentence in sentences:
                 text = sentence["text"]
-                for match in re.finditer(r"(?<![\w.,/-])\d[\d,]*(?:\.\d+)?(?![\w/-])", text):
+                for match in re.finditer(NUMBER, text):
                     number = float(match[0].replace(",", ""))
                     for other in (number + 1, number * 10, number / 10, number * 2):
                         changed = sentence | {"text": f"{text[:match.start()]}{other:g}{text[match.end():]}"}
@@ -79,6 +85,53 @@ class Answers:
                     parts = [tokens(part) for quote in sentence["quotes"] for part in quote.split("...")]
                     if not all(text.places(part) for part in parts if part):
                         yield key, page.label, self.says(key, sentence | {"page": page.label})
+
+
+def in_answers_of_the_model(db, name, seed=20261227):
+    """50 answers of the model that pass the check, each with one mistake planted by chance.
+
+    The new numbers are not just any numbers. They stand on the same page, like the value of the next row.
+    """
+    chance, asked = random.Random(seed), {row["id"]: row for row in rows_of(name.split("_")[0])}
+    passed = []
+    for reply in map(json.loads, (ROOT / "questions" / "runs" / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()):
+        pages, question, sentences = read(db, reply["found"]), asked[reply["id"]]["question"], reply["answer"].get("sentences")
+        if sentences and not refusal(reply["answer"], pages, question):
+            passed.append((reply["id"], question, pages, sentences))
+    print(f"Answers of the model that pass the check: {len(passed)}\n")
+    caught = 0
+    for n in range(50):
+        kind = ("another number of the page", "a wrong page", "a sentence without a source", "a sentence of another answer")[n % 4]
+        while True:
+            key, question, pages, sentences = chance.choice(passed)
+            place = chance.randrange(len(sentences))
+            one = sentences[place]
+            if kind == "another number of the page":
+                numbers = list(re.finditer(NUMBER, one["text"]))
+                others = [f"{other:g}" for other in PageText(pages[one["page"] - 1].lines).tokens if isinstance(other, float)]
+                others = [other for other in others if other not in re.sub(r"(?<=\d),(?=\d{3})", "", " ".join([one["text"], *one["quotes"]]))]
+                if not numbers or not others:
+                    continue
+                match = chance.choice(numbers)
+                changed = one | {"text": one["text"][:match.start()] + chance.choice(others) + one["text"][match.end():]}
+            elif kind == "a wrong page":
+                changed = one | {"page": chance.choice([other for other in range(1, len(pages) + 1) if other != one["page"]])}
+            else:
+                foreign = chance.choice([other for other in passed if other[0] != key])[3][0]
+                changed = {"text": foreign["text"], "page": one["page"], "quotes": [] if "without" in kind else one["quotes"]}
+            break
+        why = refusal({"sentences": [*sentences[:place], changed, *sentences[place + 1:]]}, pages, question)
+        caught += bool(why)
+        print(f"{n + 1:2} {key} {kind:28} {'caught' if why else 'NOT CAUGHT'}: {changed['text']}\n        {why or ''}")
+    print(f"\nCaught: {caught} of 50")
+
+
+def refusal(answer, pages, question):
+    try:
+        check(answer, pages, question)
+    except Refused as reason:
+        return str(reason)
+    return None
 
 
 def main():
@@ -99,4 +152,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1:
+        with psycopg.connect(setting("DATABASE_ADMIN_URL")) as connection:
+            in_answers_of_the_model(connection, sys.argv[1])
+    else:
+        main()

@@ -17,12 +17,16 @@ class Page:
     number: str     # of the manual, such as TM 9-4120-400-14
     title: str
     unit: str
-    heading: str    # the sections and faults that begin on it or go on from the page before
+    headings: list  # [first line, heading] of the sections and faults that begin on it or go on from the page before
     lines: list
     text: str
     width: int
     height: int
     short: str      # names the manual in an address
+
+    @property
+    def heading(self):
+        return " / ".join(dict.fromkeys(heading for _, heading in self.headings))
 
 
 @lru_cache
@@ -52,9 +56,8 @@ def read(db, places):
     """The pages at these places, (manual, sheet), in the same order."""
     rows = db.execute(
         """select p.manual_id, p.sheet, coalesce(p.label, 'sheet ' || p.sheet), m.number, m.title, m.unit,
-                  coalesce((select string_agg(a.heading, ' / ' order by a.first) from (
-                              select heading, min(first_line) as first from assist.passage
-                              where manual_id = p.manual_id and sheet = p.sheet and heading <> '' group by heading) a), ''),
+                  (select coalesce(jsonb_agg(jsonb_build_array(a.first_line, a.heading) order by a.first_line), '[]') from assist.passage a
+                   where a.manual_id = p.manual_id and a.sheet = p.sheet and a.heading <> ''),
                   p.lines, p.body, p.width, p.height, m.short
            from unnest(%s::smallint[], %s::smallint[]) with ordinality as wanted (manual_id, sheet, place)
            join assist.page p using (manual_id, sheet)

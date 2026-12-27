@@ -1,8 +1,9 @@
 {% macro card(page, n=none) %}
+{% set heading = heading_of(page) if n else page.headings[0][1] if page.headings else "" %}
 <a class="source{% if n %} used{% endif %}" href="/manuals/{{ page.short }}/{{ page.sheet }}?question={{ question.id }}">
   <strong>{% if n %}[{{ n }}] {% endif %}{{ page.number }}, {% if page.label.startswith("sheet") %}{{ page.label }}{% else %}page {{ page.label }}{% endif %}</strong>
   <span>{{ page.title }}</span>
-  {% if page.heading %}<span class="quiet">{{ page.heading.split(" / ")[0]|truncate(110) }}</span>{% endif %}
+  {% if heading %}<span class="quiet">{{ heading|truncate(140) }}</span>{% endif %}
   <span class="go">Show the page</span>
 </a>
 {% endmacro %}

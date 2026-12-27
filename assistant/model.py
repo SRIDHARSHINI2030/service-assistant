@@ -5,6 +5,7 @@ change anything. What comes back is only a proposal, assistant/check.py decides 
 """
 
 import json
+import re
 import time
 from dataclasses import dataclass
 
@@ -20,17 +21,27 @@ You help the technicians of a heating and cooling company. A technician stands i
 Answer only from the numbered pages below. They come from equipment manuals.
 
 How to answer:
-- Say first what the technician needs to know or do, in one to four short sentences of plain American English.
+- Say what the technician needs to know or do, in one to four short sentences of plain American English.
+- The technician does not know the words of the manual. "It won't turn over" can be "motor does not rotate" there. If a page describes \
+the same thing in other words, it holds the answer.
+- If the question describes a fault, look for the table with this fault. Its steps are the answer: name the causes or checks in the order \
+of the table, starting with the first step. If two tables fit, take the one for the operator first.
+- If the technician already sees what a step describes, go on from there. When the table says "if the motor hums, proceed to step 4" and \
+the motor hums, the answer is what step 4 says.
+- Say what a step tells the technician to do. Never send the technician to a step, a paragraph or a page.
+- Give US units. Leave out metric values in parentheses.
+
+How to prove it:
 - Give every sentence the number of the one page it rests on, and one or more quotes: the exact words on that page that prove it.
-- Copy quotes letter by letter, with every number, sign and spelling mistake as it stands there. Never correct them, never join words \
-that do not stand next to each other. Take two quotes instead. A quote may be as short as one row of a table.
-- Every number, unit of measurement and part name in a sentence has to stand in its quotes. Keep the units of the page. Do not repeat \
-numbers from the question.
+- Copy quotes letter by letter, with every number, sign and reading mistake as it stands there. Never correct a quote, and never join \
+words that do not stand next to each other. Take two quotes instead. A quote may be as short as one row of a table.
+- Every number, unit of measurement and part name in a sentence has to stand in its quotes. Do not repeat numbers from the question.
 - Keep the meaning: "do not" stays "do not", "at least" stays "at least", conditions stay with their step.
 
 When not to answer:
 - A manual holds only for the units it names. Never give a value of one unit for another, and never the value of another part, \
 model or mode than the one asked about.
+- A manual says nothing about what happened on earlier jobs or to colleagues.
 - If the pages do not hold the answer, or only something close to it, set "answered" to false, leave "sentences" empty and write in \
 "missing" in a few words what the pages do not say. That is a good answer. A guess can hurt somebody.
 
@@ -73,10 +84,20 @@ def as_material(question, pages):
     return "\n\n".join(["PAGES", *parts, f"QUESTION OF THE TECHNICIAN\n{question}"])
 
 
+def proposal(data):
+    """The answer inside the reply. Raises one of the usual errors when it does not have the shape that was asked for."""
+    text = "".join(part.get("text", "") for part in data["candidates"][0]["content"]["parts"] if not part.get("thought"))
+    # Now and then the degree sign comes back as an empty character, which a database cannot store.
+    answer = json.loads(re.sub(r"\\u0000(?=[FC])", "\u00b0", text).replace("\\u0000", " "))
+    if not isinstance(answer["sentences"], list):
+        raise TypeError
+    return answer
+
+
 def ask(question, pages, seconds=20):
     """The proposal of the model. Raises NoModel when there is none."""
     model = setting("MODEL_NAME", MODEL)
-    settings = {"responseFormat": {"text": {"mimeType": "application/json", "schema": SHAPE}}, "maxOutputTokens": 4000}
+    settings = {"responseMimeType": "application/json", "responseJsonSchema": SHAPE, "maxOutputTokens": 4000}
     if level := setting("MODEL_THINKING", ""):
         settings["thinkingConfig"] = {"thinkingLevel": level}
     body = {"systemInstruction": {"parts": [{"text": RULES}]},
@@ -96,10 +117,7 @@ def ask(question, pages, seconds=20):
         raise NoModel(f"The assistant does not work at the moment (error {response.status_code}).")
     try:
         data = response.json()
-        answer = json.loads("".join(part.get("text", "") for part in data["candidates"][0]["content"]["parts"] if not part.get("thought")))
-        used = data.get("usageMetadata", {})
-        if not isinstance(answer.get("sentences"), list):
-            raise TypeError
+        answer, used = proposal(data), data.get("usageMetadata", {})
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise NoModel("The assistant gave no usable answer.") from None
     return Reply(answer, model, used.get("promptTokenCount", 0), used.get("candidatesTokenCount", 0) + used.get("thoughtsTokenCount", 0),

@@ -1,7 +1,7 @@
 """Asks the model the questions and marks the answers.
 
     python -m questions.run open --per-minute 10
-    python -m questions.run open --only-mark
+    python -m questions.run open --run 2 --only-mark
 
 What the model says is saved as it came, one line for each question, in questions/runs/. A run that stops at the
 limit of the free version goes on where it stopped when it is started again. The check and the marking work on the
@@ -38,12 +38,16 @@ def ask_all(db, rows, path, per_minute):
         if row["id"] in done:
             continue
         pages = find(db, row["question"])
-        start = time.monotonic()
-        try:
-            reply = model.ask(row["question"], pages, seconds=60)
-        except model.NoModel as reason:
-            print(f"Stopped at {row['id']}: {reason} Start again later, it goes on from here.")
-            return False
+        for wait in (15, 30, 60, 60, 60, None):  # busy servers and the limit for a minute pass by
+            start = time.monotonic()
+            try:
+                reply = model.ask(row["question"], pages, seconds=60)
+                break
+            except model.NoModel as reason:
+                if wait is None:
+                    print(f"Stopped at {row['id']}: {reason} Start again later, it goes on from here.")
+                    return False
+                time.sleep(wait)
         with path.open("a", encoding="utf-8") as file:
             file.write(json.dumps({"id": row["id"], "found": [[page.manual_id, page.sheet] for page in pages], "answer": reply.answer, "model": reply.model,
                                    "tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out, "ms": reply.milliseconds}, ensure_ascii=False) + "\n")
@@ -94,10 +98,11 @@ def mark(db, rows, path):
 if __name__ == "__main__":
     options = argparse.ArgumentParser()
     options.add_argument("name", choices=["open", "closed"])
+    options.add_argument("--run", type=int, default=1, help="a new number for a run after a change")
     options.add_argument("--per-minute", type=float, default=10)
     options.add_argument("--only-mark", action="store_true")
     options = options.parse_args()
-    target = ROOT / "questions" / "runs" / f"{options.name}_{setting('MODEL_NAME', model.MODEL)}.jsonl"
+    target = ROOT / "questions" / "runs" / f"{options.name}_{setting('MODEL_NAME', model.MODEL)}_{options.run}.jsonl"
     with psycopg.connect(setting("DATABASE_ADMIN_URL")) as connection:
         if options.only_mark or ask_all(connection, rows_of(options.name), target, options.per_minute):
             mark(connection, rows_of(options.name), target)

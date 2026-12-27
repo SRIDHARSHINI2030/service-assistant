@@ -130,6 +130,7 @@ def shown(request, db, number, template="question.html"):
     used = list(dict.fromkeys((one["manual"], one["sheet"]) for one in question.sentences or []))
     return pages.TemplateResponse(request, template, {
         "question": question, "sources": [found[place] for place in used], "source_of": lambda one: used.index((one["manual"], one["sheet"])) + 1,
+        "heading_of": lambda page: next(one["heading"] for one in question.sentences if (one["manual"], one["sheet"]) == (page.manual_id, page.sheet)),
         "others": [page for place, page in found.items() if place not in used][:3 if used else 5]})
 
 

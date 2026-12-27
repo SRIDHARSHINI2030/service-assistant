@@ -59,7 +59,8 @@ def decide(question, pages, seconds=20):
         checked = check(reply.answer, pages, question)
     except Refused as reason:
         return "held back", None, str(reason)[:500], reply
-    sentences = [{"text": one.text, "manual": pages[one.page - 1].manual_id, "sheet": pages[one.page - 1].sheet, "marks": one.marks} for one in checked]
+    sentences = [{"text": one.text, "manual": pages[one.page - 1].manual_id, "sheet": pages[one.page - 1].sheet, "marks": one.marks,
+                  "heading": one.heading} for one in checked]
     return "answered", sentences, None, reply
 
 
