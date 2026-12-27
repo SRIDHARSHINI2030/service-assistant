@@ -1,0 +1,50 @@
+{"kind": "changed number", "question": "O007", "sentence": 1, "text": "Let the compressor run for at least 2 hours before you check the sight glass for yellow."}
+{"kind": "changed number", "question": "O008", "sentence": 1, "text": "The switch shuts the compressor off when the pressure in the discharge line rises to 440 to 490 psig."}
+{"kind": "changed number", "question": "O008", "sentence": 2, "text": "You have to reset it by hand after the pressure has dropped to 230 psig."}
+{"kind": "changed number", "question": "O009", "sentence": 1, "text": "The switch should close at 15 to 20 psig."}
+{"kind": "changed number", "question": "O011", "sentence": 1, "text": "Leave the AC power on for at least 13 minutes first, so that the crankcase heater can warm up the compressor."}
+{"kind": "changed number", "question": "O012", "sentence": 1, "text": "Tighten the four nuts of the transformer to no more than 15 inch pounds."}
+{"kind": "changed number", "question": "O013", "sentence": 1, "text": "Pressurize the system with nitrogen to 3,500 psi."}
+{"kind": "changed number", "question": "O016", "sentence": 1, "text": "The heater weighs 112 pounds."}
+{"kind": "changed number", "question": "O022", "sentence": 1, "text": "The motor should turn at 2,950 rpm at 60 Hz."}
+{"kind": "changed number", "question": "O025", "sentence": 1, "text": "The valve is set at the factory to a superheat of 6 ± 1/4°F at a bath temperature of 32°F."}
+{"kind": "changed number", "question": "O044", "sentence": 1, "text": "With the Keco compressor the charge is 28 pounds."}
+{"kind": "changed number", "question": "O050", "sentence": 1, "text": "Leave the mode selector switch on VENT for at least two hours when you shut down after heating."}
+{"kind": "changed unit", "question": "O007", "sentence": 1, "text": "Let the compressor run for at least 1 minute before you check the sight glass for yellow."}
+{"kind": "changed unit", "question": "O011", "sentence": 1, "text": "Leave the AC power on for at least 30 seconds first, so that the crankcase heater can warm up the compressor."}
+{"kind": "changed unit", "question": "O012", "sentence": 1, "text": "Tighten the four nuts of the transformer to no more than 5 foot pounds."}
+{"kind": "changed unit", "question": "O023", "sentence": 1, "text": "It needs 208 volts AC, three-phase, rated at 24.4 watts."}
+{"kind": "changed unit", "question": "O031", "sentence": 1, "text": "The charge is 6 ounces of R-22."}
+{"kind": "wrong page", "question": "O001", "sentence": 1, "page": "1-2"}
+{"kind": "wrong page", "question": "O013", "sentence": 1, "page": "5-37"}
+{"kind": "wrong page", "question": "O016", "sentence": 1, "page": "1-5"}
+{"kind": "wrong page", "question": "O027", "sentence": 1, "page": "4-5"}
+{"kind": "wrong page", "question": "O035", "sentence": 1, "page": "2-8"}
+{"kind": "wrong page", "question": "O043", "sentence": 1, "page": "4-75"}
+{"kind": "wrong page", "question": "O049", "sentence": 1, "page": "5-54"}
+{"kind": "wrong page", "question": "O030", "sentence": 1, "page": null}
+{"kind": "invented words", "question": "O012", "sentence": 1, "quotes": ["Torque the transformer nuts to 5 inch pounds."]}
+{"kind": "invented words", "question": "O016", "sentence": 1, "quotes": ["The heater weighs 120 pounds."]}
+{"kind": "invented words", "question": "O030", "sentence": 1, "text": "The tires need 20 psi.", "quotes": ["Check tire pressure, 20 psi."]}
+{"kind": "invented words", "question": "O036", "sentence": 1, "quotes": ["Inspect flame detector and clean the lens"]}
+{"kind": "invented words", "question": "O046", "sentence": 1, "quotes": ["Replace defective high temperature cutout switch at once."]}
+{"kind": "invented words", "question": "O048", "sentence": 1, "quotes": ["Set remote thermostat at least 3°F above ambient temperature."]}
+{"kind": "no source", "question": "O004", "sentence": 1, "quotes": []}
+{"kind": "no source", "question": "O021", "sentence": 1, "quotes": [""]}
+{"kind": "no source", "question": "O037", "sentence": 1, "quotes": ["..."]}
+{"kind": "no source", "question": "O040", "sentence": 1, "text": "Kerosene works in an emergency.", "quotes": []}
+{"kind": "no source", "question": "O029", "sentence": 1, "text": "Bleed the fuel line before you start it again.", "quotes": []}
+{"kind": "true words, other statement", "question": "O001", "sentence": 1, "text": "The warranty also pays for the hotel of the technician."}
+{"kind": "true words, other statement", "question": "O014", "sentence": 1, "text": "Mount the room thermostat near a window with sunlight."}
+{"kind": "true words, other statement", "question": "O029", "sentence": 1, "text": "Clean the burner nozzle with a wire brush."}
+{"kind": "true words, other statement", "question": "O036", "sentence": 1, "text": "Replace the igniter and the fuel pump."}
+{"kind": "true words, other statement", "question": "O043", "sentence": 1, "text": "An element that gets warm slowly is worn out."}
+{"kind": "the opposite", "question": "O014", "sentence": 1, "text": "Install it in line with the air inlet or the air discharge of the heater."}
+{"kind": "the opposite", "question": "O009", "sentence": 1, "text": "The switch should open at 15 to 25 psig.", "quotes": ["switch should close at 15 to 25 psig"]}
+{"kind": "the opposite", "question": "O025", "sentence": 2, "text": "You can adjust the valve in the field."}
+{"kind": "the opposite", "question": "O035", "sentence": 1, "text": "Run it in the heating mode for longer than 10 minutes when it is above 70°F outside."}
+{"kind": "the opposite", "question": "O048", "sentence": 1, "text": "Set the remote thermostat at least 3°F below the ambient temperature."}
+{"kind": "the opposite", "question": "O012", "sentence": 1, "text": "Tighten the four nuts of the transformer to more than 5 inch pounds."}
+{"kind": "wrong part", "question": "O020", "sentence": 1, "text": "Check the heater relay K2 and replace it if it is defective."}
+{"kind": "wrong part", "question": "O020", "sentence": 2, "text": "Then check the temperature control thermostat S3."}
+{"kind": "wrong part", "question": "O031", "sentence": 1, "text": "The charge is 6 pounds of R-410A."}
