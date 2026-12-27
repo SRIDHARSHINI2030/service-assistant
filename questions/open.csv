@@ -1,0 +1,51 @@
+id,kind,branch,about,question,answer,facts,source,why
+O001,manual,,ac-24000,How long is the warranty on the MOAC?,One year from the date of shipment when it was installed properly.,one year or 1 year or 1-year or one-year,1-1,
+O002,none,3,,"How heavy is the compressor of the 9,000 BTU unit?",,,,Not in its manual. Other manuals say 85 and 100 pounds for their compressors
+O003,manual,,ac-9000,"Will the 9,000 BTU unit fit through a window that is 25 inches wide and 18 high? I need its measurements.","Yes. It is 24.0 inches wide, 16.0 high and 26.5 deep.",24; 16,1-7,
+O004,manual,,heater-60000,I'm mounting the UH-68 on its left side. What about the carburetor?,"Take out its four screws and turn it by 90 degrees, so that the float bowl is vertical.",90; vertical or float,3-3,
+O005,none,2,,"A 9,000 BTU unit smells of burned hair when it heats. Has anybody had that?",,,,Only in Louisville. This technician works in Nashville
+O006,job,2,,"Did any of us have an 18,000 BTU unit that froze over at night?",Yes. The return air filter was solid with lint.,filter,S8-2,
+O007,manual,,ac-54000,"How long must the compressor of the 54,000 BTU unit have run before I judge a yellow sight glass?",At least 1 hour.,1 hour or one hour or an hour,5-5,
+O008,manual,,ac-9000,"At what pressure does the high pressure switch on the F9000H cut out, and does it come back by itself?",It opens at 470 to 490 psig and has to be reset by hand once the pressure is down to 320 psig.,470; 490; hand or manual,1-5,
+O009,manual,,ac-24000,"Where should the low pressure switch S4 of the 24,000 BTU unit close and open?",It closes at 15 to 25 psig and opens at 35 to 45 psig.,15; 25; 35; 45,5-47,
+O010,job,2,,AH-54 squeals when the blower starts. What was it last time?,A dry bearing of the blower shaft. The bearing was changed.,bearing,S4-2,
+O011,manual,,ac-24000,How long should the power be on before I start cooling with the MOAC?,At least 30 minutes.,30,"2-13, 2-20",
+O012,manual,,ac-36000,"How tight do the nuts of the transformer go on the 36,000 BTU unit?",No more than 5 inch pounds.,5 inch or 5 in,4-102,
+O013,manual,,ac-9000,What nitrogen pressure do I use for the leak test on the F9000H?,350 psi.,350,5-38,
+O014,manual,,heater-60000,Where should I not hang the room thermostat of the UH-68?,"Not in line with the air inlet or the air discharge of the heater, and not on an outside wall without insulation.",wall; inlet or discharge or air,3-7,
+O015,none,5,,Is it going to rain in Bowling Green tomorrow?,,,,Not a question about equipment
+O016,manual,,heater-60000,"Weight of the 60,000 BTU heater?",120 pounds.,120,1-4,
+O017,none,4,,UH-68 clicks all night and does not light. What did we do about it?,,,,Only in Lexington. This technician works in Evansville
+O018,job,4,,How did we fix the H120 that would not stop heating?,Water stood in the plug of the thermostat. It was dried and closed with a new seal.,water; plug or seal,S7-4,
+O019,none,1,,At how many rpm does the fan of the H120 run?,,,,Not in its manual. The one for the UH-68 has motor speeds
+O020,manual,,ac-36000,"The 36,000 BTU unit heats on HI, but not on LO. What can be wrong?","Loose or damaged wiring, heater relay K1, the temperature control thermostat S1, or the mode selector switch.",K1 or relay; thermostat or S1; switch,4-41,
+O021,manual,,heater-120000-space,FLAME OUT light is on at the H120. What do I do?,"Wait 30 seconds, then press the FLAME RESET button.",30; reset,2-26,
+O022,manual,,heater-60000,How fast should the motor of the UH-68 turn at 60 hertz?,3500 rpm.,"3500 or 3,500","4-8, 4-59",
+O023,manual,,ac-24000,"What supply does the 24,000 BTU unit need? Volts, phases, amps.","208 volts AC, three-phase, 24.4 amps.",208; 3-phase or three-phase or 3 phase or three phase; 24.4,4-4,
+O024,manual,,heater-120000-duct,What should the fuel gauge of the H82 show before I switch to heat?,10 psig.,10,2-20,
+O025,manual,,ac-18000,"What superheat should the main expansion valve of the 18,000 BTU unit have?","6°F, plus or minus half a degree, in a 32°F bath.",6,5-48,
+O026,job,5,,Which repair helped when an F18H iced up at night here?,A shelf stood in front of the supply louvers and was moved.,shelf or louver,S8-5,
+O027,manual,,ac-54000,What do I need for power at the AH-54?,"208 or 230 volts, three-phase, four wires, 50 or 60 hertz, 35 amps.",208; three phase or 3-phase or three-phase or 3 phase; 35,4-4,
+O028,manual,,heater-120000-space,Fuel pressure on the H120 stays under 25 psi. What do I look at?,"The fuel valve handle must not stand between internal and external tank, and the fuel line must not be kinked or blocked.",valve or handle; kink or block,3-5,
+O029,manual,,heater-60000,"The UH-68 starts, then stops, and the red light comes on. What do I check first?","The fuel: whether there is enough, and whether the shutoff valve is completely open.",fuel; valve,"3-28, 2-4",
+O030,manual,,heater-120000-space,What pressure goes into the tires of the H120?,15 psi.,15,"2-12, 4-184",
+O031,manual,,ac-36000,"Refrigerant charge of the 36,000 BTU unit?",6 pounds.,6,"1-5, 5-16",
+O032,manual,,ac-36000,"What current must the ground carry for the 36,000 BTU unit?",48 amps.,48,4-3,
+O033,none,5,,How many months may diesel stay in the tank of the H120?,,,,Not in its manual
+O034,none,2,,The new wifi thermostat doesn't find the network. How do I pair it?,,,,No manual for wifi thermostats
+O035,manual,,heater-120000-duct,It's 75 degrees outside and I want to test the burner of the H82. How long may it run?,"No longer than 10 minutes, because it is above 70°F.",10 minutes or ten minutes,"2-9, 2-20",
+O036,manual,,heater-120000-duct,The alarm of the H82 goes off the moment I switch to heat. What is next?,"Inspect the flame detector, then the high temperature safety thermostat. If it goes on, replace the combustion control relay K8.",flame detector,3-8,
+O037,manual,,ac-9000,"Sight glass is yellow and full of bubbles on the 9,000 BTU unit. What does that mean?",Low refrigerant or too much moisture.,low or moisture,"4-32, 2-10",
+O038,job,1,,Have we had an H82 here whose flame died after about ten minutes?,Yes. The fuel filter was full of water from the tank. The tank was drained and the filter changed.,water; filter,S5-1,
+O039,manual,,heater-120000-duct,Fuel pressure on the H82 is too low. What are the causes?,"No fuel, the tank selector in the wrong position, a leaking or kinked line, ice or dirt in the filter, a bad solenoid valve or gauge.",fuel; filter; line or kink or leak,3-10,
+O040,manual,,heater-60000,What can I burn in a UH-68G?,"Gasoline up to 100 octane, or diesel fuel DF-1, DF-2 or DF-A.",gasoline; diesel or DF-,1-4,
+O041,none,5,,Which refrigerant do I put into the UH-68G?,,,,It is a heater and has no refrigerant
+O042,none,1,,How much refrigerant goes into a Hallmere H3?,,,,No manual for this unit
+O043,manual,,ac-54000,How many ohms does a good heating element of the AH-54 have?,27 ohms.,27,4-76,
+O044,manual,,ac-18000,How much refrigerant for an F18H with the Keco compressor?,2.8 pounds.,2.8,"1-9, 5-36",
+O045,none,4,,What gas pressure do I set when the UH-68 runs on natural gas?,,,,"It burns gasoline or diesel, and the manual says nothing about gas"
+O046,manual,,ac-54000,Blower of the AH-54 runs in vent but not in auto. What is it?,Probably the high temperature cutout switch.,cutout or cut-out or cut out,4-16,
+O047,manual,,ac-18000,"At which pressure does the high pressure cutout of the 18,000 BTU unit trip?",At 435 to 455 psig.,435; 455,1-6,
+O048,manual,,heater-120000-space,How far above room temperature do I set the remote thermostat of the H120?,At least 3°F.,3,2-26,
+O049,manual,,ac-18000,Can I readjust the pressure regulator of the F18H on site?,No. It is set to 68 psig at the factory and sealed.,"not field adjust or not adjust or no, or no. or cannot or can't or sealed",5-55,
+O050,manual,,heater-120000-space,I want to shut down the H120 after heating. How long on VENT first?,At least 2 minutes.,2 minutes or two minutes,2-31,

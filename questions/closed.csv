@@ -1,0 +1,101 @@
+id,kind,branch,about,question,answer,facts,source,why
+C001,none,3,,"What is the resistance of the igniter in an 80,000 BTU gas furnace?",,,,No manual for gas furnaces
+C002,manual,,ac-54000,"The blower of the AH-54 doesn't turn, neither in vent nor in auto. Ideas?","A broken belt, a pulley that is loose on its shaft, the mode selector switch, the control relays, the motor starter K1 or the motor.",belt; pulley,4-16,
+C003,manual,,ac-18000,I'm warming the heater thermostat of an F18H with a lamp. When should it open and when should it close again?,It opens at 145 to 155°F and closes again at 100 to 120°F.,145; 155; 100; 120,4-97,
+C004,none,5,,The drain pump of a mini split hums but does not pump. What do I check?,,,,No manual for mini splits
+C005,manual,,ac-54000,How much refrigerant does the AH-54 take?,The charging procedure says 11.0 pounds. The data page says 10 pounds.,11 or 10,"5-21, 5-22, 1-6",
+C006,none,3,,"The 36,000 BTU unit of a customer hums all night. Do we know that one?",,,,Only in Nashville. This technician works in Lexington
+C007,manual,,ac-9000,How cold can it be outside when I run the F9000H in cooling?,Down to 0°F.,0° or 0 ° or zero or 0 degrees,2-13,
+C008,manual,,ac-54000,How much nitrogen do I let through the AH-54 while brazing?,1 to 2 cubic feet per minute.,1; 2; cfm or cubic f,"5-10, 5-11, 5-13",
+C009,manual,,ac-24000,What does the MOAC weigh?,395 pounds.,395,1-6,
+C010,manual,,heater-60000,"How many ohms should the secondary winding of the ignition transformer have on the 60,000 BTU heater?","14,000 ohms.","14,000 or 14000",3-113,
+C011,job,1,,An H120 at a customer heats without end. Did somebody here have that before?,Yes. Mice had chewed the thermostat cable. 10 ft of cable were replaced.,cable; mice or mouse or chew,S7-1,
+C012,manual,,ac-18000,How long must the F18H run before the sight glass tells me anything?,About 15 minutes.,15,"2-5, 2-11, 5-36, 5-37",
+C013,manual,,ac-18000,"It's 100 degrees outside, return air is 90. What suction pressure is normal for the 18,000 BTU unit?",65 to 75.,65; 75,5-42,
+C014,manual,,ac-36000,I'm measuring the radio interference filter of the F36T from terminal 1 to terminal 2. What is a good value?,20 ohms or less.,20,4-96,
+C015,manual,,heater-60000,"Can I use the UH-68 in the mountains at 9,000 feet?","Yes. It works up to 10,000 feet without adjustment. The heat may be about 15 percent lower there.","10,000",2-10,
+C016,none,4,,How do I reset the defrost timer of a 3 ton heat pump?,,,,No manual for heat pumps
+C017,none,2,,What tire pressure does the H82 need?,,,,The H82 has no tires. Only the H120 has: 15 psi
+C018,manual,,heater-120000-space,Will the H120 make it through a 12 hour night on one tank?,"Yes, it can run up to 14 hours on its internal tank.",14,1-3,
+C019,manual,,heater-120000-duct,Can a 3 kW generator start the H83 when it is minus 20?,No. It starts reliably only down to minus 15°F. Below that a larger generator is needed.,15; larger or bigger or no,2-17,
+C020,manual,,heater-120000-duct,It's minus 10 outside. Which diesel goes into the H82?,"DF-1, which is for 20°F down to minus 25°F.",DF-1 or DF1,2-14,
+C021,manual,,ac-9000,"The 9,000 BTU unit was without power for days. How long do I wait before I switch it to cool?",At least four hours with the power connected.,four or 4 hours or 4-hour,"2-7, 4-31",
+C022,none,1,,How much R-410A goes into the F36T after the conversion?,,,,The manual knows only R-22 and no conversion
+C023,manual,,ac-36000,"I need to lift the 36,000 BTU unit onto a stand. How heavy is it?",450 pounds.,450,1-5,
+C024,manual,,ac-9000,"Compressor on the 9,000 BTU unit keeps short cycling. What could it be?","Something in front of the condenser, a dirty condenser coil, or a tripped high or low pressure switch.",condenser; pressure,4-34,
+C025,manual,,ac-18000,How heavy is the F18H-1S?,275 pounds.,275,"1-9, 4-9",
+C026,manual,,heater-120000-space,How much heat does the H120 give at sea level?,"140,000 BTU an hour.","140,000",1-11,
+C027,manual,,ac-36000,At what temperature does heater thermostat S3 of the F36T open?,"At 194°F, plus or minus 9.",194,4-117,
+C028,none,5,,An AH-54 shut off the power of the whole building. Did we have this before?,,,,Only in Evansville. This technician works in Bowling Green
+C029,manual,,heater-60000,"How big may the gap be when I test the spark on the 60,000 BTU heater?",No more than 1/8 inch.,1/8 or 0.125 or 3.175,3-30,
+C030,manual,,ac-24000,I'm testing the insulation of the evaporator motor on the MOAC. Which reading means it is bad?,"Less than 500,000 ohms.","500,000",4-102,
+C031,manual,,ac-9000,"How do I check on the plug whether the compressor motor of the 9,000 BTU unit is still good?","Continuity between pins A and B, B and C, C and A, and none between these pins and the housing.",continuity; housing,4-34,
+C032,manual,,heater-60000,"White light on, no red light, but the UH-68 does not start. Why?","Most likely the room thermostat. Set it at least five degrees above room temperature, then check the thermostat and its cable.",thermostat,"3-27, 3-28",
+C033,manual,,ac-9000,"My 9,000 BTU unit won't start in any mode. What do I look at first?","Check that the input power is connected, then whether one of the circuit breakers has tripped, and reset it.",power; breaker,"3-2, 4-31",
+C034,job,3,,"Water in the control box of a 36,000 BTU unit. Have we seen this, and what helped?",Yes. The sealant around the cable entry had cracked. It was cleaned and sealed again.,seal; cable,S3-3,
+C035,manual,,heater-60000,Our UH-68 backfires. Where do I look?,"At the igniter, for fouling or a burned electrode, and at the spring and connector of the ignition cable.",igniter; cable or connector or spring,3-31,
+C036,none,2,,How much do we charge for an hour of work on a Saturday?,,,,No prices in the sources
+C037,manual,,heater-120000-space,"Fuel was spilled next to the H120 while it was heating with recirculated air. Which steps, in order?","Close the damper, set the switch to VENT for 2 minutes, turn it to OFF, tell the supervisor.",damper; vent; off,2-40,
+C038,manual,,heater-120000-duct,The burner of the H82 smokes a lot. What do I check?,"Whether the cover of the combustion air plenum is loose, and then the adjustment of the fuel pump.",cover; pump,3-11,
+C039,manual,,ac-24000,"How heavy is the compressor of the 24,000 BTU unit? I have to take it out alone.",About 100 pounds.,100,"d, 5-92",
+C040,manual,,heater-120000-space,How heavy is the H120?,355 pounds.,355,1-11,
+C041,manual,,heater-60000,"I put new sealant on the rim of the 60,000 BTU heater. How long must it dry?",8 hours.,8 hours or eight hours or 8-hour,"3-40.1, 3-47, 3-63, 4-23, 4-70",
+C042,manual,,ac-36000,It knocks loudly when the compressor of the F36T starts. What do I do?,Turn the mode selector to OFF at once. It is usually liquid refrigerant in the compressor. Then contact direct support.,off; liquid,4-40,
+C043,manual,,ac-24000,"The MOAC heats, but not enough. Doors and windows are closed. What do I test?","The thermostat S2, the wiring, the heater elements HR1 and HR2, the heater contactors K4 and K5, and the heat fault and limit switches.",thermostat; element; contactor,4-23,
+C044,none,1,,Which orifice do I need to change a water heater to propane?,,,,No manual for water heaters
+C045,job,4,,H82 goes out after ten minutes. Did we have that already?,Yes. The vent of the fuel tank was closed with mud.,vent,S5-4,
+C046,manual,,ac-36000,"Which temperatures can I set with the knob of the 36,000 BTU unit?",40 to 90°F. The middle position is about 65°F.,40; 90,2-17,
+C047,job,2,,"What did we find when the breaker of a 9,000 BTU unit went twice a day?",The condenser fan touched its guard.,fan; guard,S2-2,
+C048,manual,,heater-120000-duct,How long does the H82 have to run on VENT before I turn it off?,At least 3 minutes.,3 minutes or three minutes,"a, 2-22",
+C049,manual,,heater-120000-duct,Can the H82 heat without anybody watching it?,"Yes, for up to 24 hours.",24,1-3,
+C050,manual,,heater-120000-space,At what outlet temperature does the limit switch S2 of the H120 stop the burner?,At 200°F.,200,1-14,
+C051,none,3,,How many gallons an hour does the UH-68 burn?,,,,Not in its manual
+C052,manual,,ac-24000,"How do I switch off the 24,000 BTU unit properly after it was heating?","Set it to VENT for 1 minute, then to OFF.",vent; 1 minute or one minute,2-17,
+C053,manual,,ac-54000,I just installed an AH-54. How long until I can start it?,"Wait 5 hours with the power on, so that the crankcase heater can drive refrigerant out of the compressor.",5 hours or five hours or 5-hour,2-5,
+C054,manual,,ac-54000,"I have charged the 54,000 BTU unit. How much cooler should the air be behind the evaporator?",At least 15°F.,15,5-22,
+C055,manual,,heater-120000-duct,How much fuel fits into the tank of the H82?,26 gallons.,26,"1-6, 1-8.2, 2-14",
+C056,manual,,ac-18000,"Hardly any air comes out on the condenser side of the 18,000 BTU unit. What do I check?","A dirty condenser coil or guard, a damaged condenser fan, and outlet louvers that are stuck closed.",coil; fan; louver,4-35,
+C057,manual,,ac-36000,"The compressor of the 36,000 BTU unit starts fine, then its breaker trips. What do I check before I open anything?",That the fabric cover is rolled up and nothing blocks the air inlet and outlets of the condenser. On the F36T-2SA and F36T4-2SB the air deflector door must be open.,cover; inlet or outlet or obstruct or block,3-4,
+C058,none,1,,What does a new compressor for the MOAC cost?,,,,No prices in the sources
+C059,none,2,,Did we ever have a MOAC that caught fire?,,,,No such job in any branch
+C060,manual,,ac-54000,"When does the high temperature cutout of the 54,000 BTU unit open, and when does it close again?",It opens above 155°F and closes when it is down to 125°F.,155; 125,4-82,
+C061,manual,,ac-18000,The F18H doesn't heat at all. Where do I start?,"The mode selector must be on low or high heat, and the temperature selector set properly. Then the return air filter and the evaporator fan motor.",mode; temperature,4-35,
+C062,job,5,,"Where did the water in the control box of the 36,000 BTU unit come from, the one we had in our branch?",The winter plug was still in the drain.,plug or drain,S3-5,
+C063,manual,,heater-60000,"The 60,000 BTU heater went off by itself. How long do I wait before I press RESET?","3 to 5 minutes, so that it can cool.",3; 5; minutes,2-4,
+C064,manual,,heater-60000,The PC board of an old UH-68G is dead and I only have one for the G1. Can I use it?,"Yes, a board of the UH-68G1 may be used.",yes or may or can,1-4,
+C065,none,4,,Below how many ohms is the motor insulation of the F9000H bad?,,,,"Not in its manual. Two other manuals say 500,000 ohms"
+C066,none,3,,When does Marcus Hale have vacation?,,,,Not a question about equipment
+C067,job,4,,"9,000 BTU unit, compressor breaker trips two times a day. What was it at our other customer?",Wasps had closed half of the condenser inlet.,wasp,S2-4,
+C068,manual,,heater-120000-space,Tank size of the H120?,14 gallons.,14,"1-3, 1-10, 1-11, 2-23",
+C069,manual,,ac-18000,"What current does the 230 volt version of the 18,000 BTU unit draw?",25 amps.,25,4-7,
+C070,none,3,,Which customer had the UH-68 with the stolen fuel tank?,,,,No such job in any branch
+C071,job,1,,One of our UH-68 smoked every time it started. What was the cause back then?,A bird's nest in the air inlet louver.,nest,S1-1,
+C072,none,4,,What is the phone number of the customer I was at this morning?,,,,The assistant does not have customer data
+C073,manual,,heater-120000-duct,What does the H82 weigh?,300 pounds.,300,1-8.2,
+C074,manual,,ac-9000,"How many amps does the single phase 9,000 BTU unit need?",19.4 amps at 115 volts. The data page rounds it to 20.,19.4 or 20,"4-3, 1-7",
+C075,manual,,ac-36000,"Weight of the compressor in the 36,000 BTU unit?",85 pounds.,85,a,
+C076,none,4,,"How loud is the 18,000 BTU unit in decibels?",,,,Not in its manual
+C077,manual,,ac-9000,"How often does the 9,000 BTU unit need its regular service?","Every three calendar months or 250 hours of operation, whichever comes first.",250,4-23,
+C078,manual,,heater-120000-space,The fan of the H120 slows down and the lights get dim. What is it?,Probably a loose or damaged power cable.,cable,3-11,
+C079,manual,,heater-120000-space,How hot can the air from the H120 get in the HI setting?,Up to 150°F.,150,2-28,
+C080,manual,,ac-36000,"A pressure cutout tripped on the 36,000 BTU unit and I reset it. How long do I wait before I start cooling again?",At least two minutes.,two minutes or 2 minutes,4-39,
+C081,manual,,ac-24000,"What should resistors R1 to R7 measure on the 24,000 BTU unit?",2850 to 3150 ohms.,2850; 3150,4-65,
+C082,manual,,heater-120000-duct,The power went out while the H82 was burning. What now?,"Turn the switch to OFF at once, take both air ducts off the shelter, and blow short blasts of CO2 into the supply duct if an extinguisher is there.",off; duct,"a, 2-22",
+C083,manual,,ac-54000,On the AH-54 everything runs except the compressor. What do I test?,The time delay relay K6 and the motor starter K3.,K6 or time; K3 or starter,4-16,
+C084,none,2,,Up to what altitude may I use the AH-54?,,,,"Not in its manual. The UH-68 works up to 10,000 feet"
+C085,manual,,ac-24000,To what voltage do I set phase relay K6 on the MOAC?,"185 volts AC, plus or minus 5.",185,"4-71, 4-72",
+C086,job,3,,What was wrong with the smoking UH-68 we repaired some months ago?,The float in the carburetor was stuck. The carburetor was changed.,float or carburetor,S1-3,
+C087,manual,,ac-54000,There are bubbles in the sight glass of the AH-54 and it cools badly. Can I leave it running?,No. Shut it down and contact the supervisor.,shut,4-14,
+C088,manual,,ac-18000,"When does the pressure relief valve on the 18,000 BTU unit open?",When the discharge pressure rises above 540 psig.,540,1-7,
+C089,manual,,ac-9000,How much R-22 goes into the F9000H-1SA?,2.2 pounds.,2.2,"1-7, 5-42, 5-43, 5-44",
+C090,manual,,ac-24000,"Time delay relay TR1 on the MOAC: which voltage do I see across A and 1, and what happens then?","114 to 126 volts, and after about 10 seconds it drops to less than two volts.",114; 126; 10 or ten,4-85,
+C091,manual,,heater-120000-duct,How long may the burner of the H82 take to light?,15 seconds. After that the safety release light comes on.,15,2-21,
+C092,manual,,ac-54000,"What does the 54,000 BTU unit weigh?",920 pounds.,920,1-6,
+C093,job,5,,MOAC compressor dead after a power failure. What did our people replace?,"The contactor K1, its contacts were welded together.",K1 or contactor,S6-5,
+C094,job,3,,After a power cut the compressor of a MOAC stayed off. What was broken when we had this?,Time delay relay TR1 was burned and was replaced.,TR1 or time delay,S6-3,
+C095,manual,,ac-9000,I put 28 volts on time delay relay K1 of the F9000H. When should it close?,"Within 30 seconds, plus or minus 3.",30,4-77,
+C096,none,5,,"Which belt drives the blower of the 36,000 BTU unit?",,,,It has no belt. The AH-54 has one
+C097,manual,,ac-36000,How exact do I have to be when I weigh in the refrigerant on the F36T?,To within 0.2 pounds.,0.2,5-16,
+C098,manual,,ac-18000,"The 18,000 BTU unit here has a Carrier compressor. How many pounds of refrigerant does it hold?",3.6 pounds.,3.6,"1-9, 5-36",
+C099,manual,,ac-24000,CB1 on the MOAC trips again right after I restart it in cool. Can I keep resetting it?,"No. Do not try another restart, it can damage the compressor. Direct support has to look at the refrigeration system.","do not or don't or no, or no. or not; compressor",4-22,
+C100,none,1,,Has an H120 ever rolled away at one of our customers?,,,,Only in Bowling Green. This technician works in Louisville
