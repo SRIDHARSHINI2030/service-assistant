@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block bar %}{% endblock %}
+{% block main %}
+<h1>Service assistant</h1>
+<p class="quiet">Tamberwick Heating and Cooling. Sign in with the account you use for your jobs.</p>
+<form class="ask" method="post" action="/sign-in">
+  {% if fault %}<p class="fault" role="alert">{{ fault }}</p>{% endif %}
+  <div><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" value="{{ email or "" }}" required></div>
+  <div><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+  <button>Sign in</button>
+</form>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Ask{% endblock %}
+{% block main %}
+<h1>What do you need to know?</h1>
+<form class="ask" method="post" action="/ask">
+  <div>
+    <label for="question">Your question</label>
+    <textarea id="question" name="question" rows="3" maxlength="500" required aria-describedby="hint{% if fault %} fault{% endif %}"{% if fault %} aria-invalid="true"{% endif %}>{{ body or "" }}</textarea>
+    {% if fault %}<p class="fault" id="fault">{{ fault }}</p>{% endif %}
+    <p class="quiet" id="hint">Name the unit, for example: At what pressure does the high pressure switch on the F9000H cut out?</p>
+  </div>
+  <div>
+    <label for="unit">Unit</label>
+    <select id="unit" name="unit">
+      <option value="">As named in the question</option>
+      {% for key, title, names in manuals %}
+      <option value="{{ key }}"{% if unit == key|string %} selected{% endif %}>{{ title }} ({{ names }})</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button>Ask</button>
+</form>
+{% if latest %}
+<h2>Your latest questions</h2>
+<ul class="list">
+  {% for one in latest %}
+  <li><a href="/questions/{{ one.id }}">{{ one.body }}</a>
+    <span class="quiet">{{ one.asked_at|day }}{% if one.outcome != "answered" %}, no answer{% endif %}</span></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

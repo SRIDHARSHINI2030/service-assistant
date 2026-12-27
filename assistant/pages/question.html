@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Answer{% endblock %}
+{% block main %}
+<h1 class="hidden">Answer</h1>
+<p class="asked"><span class="hidden">Your question: </span>{{ question.body }}</p>
+<div id="answer"{% if question.outcome == "open" %} data-ask="/questions/{{ question.id }}/answer"{% endif %}>
+{% include "answer.html" %}
+</div>
+<p><a class="button second" href="/">Ask something else</a></p>
+<script src="/static/answer.js" defer></script>
+{% endblock %}

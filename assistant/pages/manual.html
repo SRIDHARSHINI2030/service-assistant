@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% set name = page.label if page.label.startswith("sheet") else "page " ~ page.label %}
+{% set back = "question=" ~ question.id if question else "" %}
+{% block title %}{{ page.number }}, {{ name }}{% endblock %}
+{% block main %}
+{% if question %}<p><a href="/questions/{{ question.id }}">Back to the answer</a></p>{% endif %}
+<h1>{{ page.number }}, {{ name }}</h1>
+<p class="quiet">{{ page.title }}. {% if marks %}What the answer rests on is marked.{% endif %}</p>
+<nav class="turn" aria-label="Pages">
+  {% if page.sheet > 1 %}<a class="button second" href="/manuals/{{ page.short }}/{{ page.sheet - 1 }}{% if back %}?{{ back }}{% endif %}" aria-label="Page before">Before</a>{% endif %}
+  {% if page.sheet < last %}<a class="button second" href="/manuals/{{ page.short }}/{{ page.sheet + 1 }}{% if back %}?{{ back }}{% endif %}" aria-label="Next page">Next</a>{% endif %}
+  <a class="button second" href="?{{ back }}{% if back %}&amp;{% endif %}{% if not large %}large=1{% else %}large=0{% endif %}#mark">{% if large %}Whole page{% else %}Larger{% endif %}</a>
+</nav>
+<div class="frame{% if large %} large{% endif %}" tabindex="0" role="group" aria-label="Picture of the page">
+  <div class="paper">
+    <img src="/picture/{{ page.short }}/{{ page.sheet }}" width="{{ page.width }}" height="{{ page.height }}" alt="Picture of {{ name }}. Its text follows below.">
+    <svg viewBox="0 0 {{ page.width }} {{ page.height }}" aria-hidden="true">
+      {% for left, top, right, bottom in marks %}
+      <rect{% if loop.first %} id="mark"{% endif %} x="{{ left - 3 }}" y="{{ top - 2 }}" width="{{ right - left + 6 }}" height="{{ bottom - top + 4 }}" rx="2"/>
+      {% endfor %}
+    </svg>
+  </div>
+</div>
+<p class="quiet">The picture is the original. The text below was read from the file and can hold mistakes, above all in numbers.</p>
+<details>
+  <summary>Text of this page</summary>
+  <pre>{{ page.text }}</pre>
+</details>
+{% endblock %}

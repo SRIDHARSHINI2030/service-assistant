@@ -2,4 +2,5 @@
 pytest==9.2.0
 ruff==0.17.8
 playwright==1.66.1
+axe-playwright-python==0.1.10
 pytesseract==0.3.13
