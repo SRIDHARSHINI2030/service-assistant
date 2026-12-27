@@ -12,7 +12,7 @@
 {{ cards.used_sources() }}
 {% else %}
 <h2>Why there was no answer</h2>
-<p>{% if question.outcome == "held back" %}The assistant wrote an answer that did not hold when it was compared with its source: {{ question.why }}{% else %}{{ question.why or "The sources do not say it." }}{% endif %}</p>
+<p>{% if question.outcome == "held back" %}The assistant wrote an answer that did not hold when it was compared with its source: {{ question.why }}{% elif question.outcome == "no model" %}{{ question.why }}{% else %}What is missing: {{ (question.why or "the sources do not say it").rstrip(".") }}.{% endif %}</p>
 {% endif %}
 <form class="ask" method="post" action="/to-answer/{{ question.id }}">
   <div>

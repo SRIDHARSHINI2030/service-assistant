@@ -116,7 +116,7 @@ h1.asked { font-size: 1.15rem; }
 .with-lead { margin: 18px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; }
 .reply h2, .with-lead h2 { margin: 0 0 6px; font-size: 1.05rem; }
 .reply p:last-child, .with-lead p:last-child { margin: 0; }
-.choices { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 4px; }
+.choices { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
 .choices p { width: 100%; margin: 0; }
 .choices form { flex: 1 1 140px; }
 .choices button, .choices .button { width: 100%; }

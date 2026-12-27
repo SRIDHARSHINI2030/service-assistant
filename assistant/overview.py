@@ -42,4 +42,4 @@ def figures(db, first, last):
 def asked(db, first, last, branch=None, what="", unit=""):
     return questions.select(db, f"""join branch b on b.id = q.branch_id
         where (q.asked_at at time zone b.time_zone)::date between %s and %s and (%s::smallint is null or q.branch_id = %s) and {CONDITIONS[what]}
-          and (%s = '' or %s = any (q.units)) order by q.id desc limit {MOST}""", (first, last, branch, branch, unit, unit))
+          and (%s = '' or %s = any (q.units)) order by q.asked_at desc, q.id desc limit {MOST}""", (first, last, branch, branch, unit, unit))
