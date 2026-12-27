@@ -469,7 +469,7 @@ def sign_in(request: Request, email: str = Form(""), password: str = Form("")):
         login = db.execute("select user_id, password_hash from app.find_login(%s)", (email,)).fetchone()
     if wait:
         fault = f"Too many wrong passwords. Please wait {wait} {'minute' if wait == 1 else 'minutes'}."
-    elif not passwords.right(password[:200], login and login[1]):
+    elif not passwords.right(password if len(password) <= 200 else "", login and login[1]):
         fault = "The email or the password is not right."
     else:
         token = secrets.token_urlsafe(32)
@@ -489,6 +489,7 @@ def sign_out(request: Request):
             db.execute("select app.close_session(%s)", (key,))
     response = RedirectResponse("/sign-in", 303)
     response.delete_cookie(COOKIE, path="/", secure=SAFE, httponly=True, samesite="lax")
+    response.headers["Clear-Site-Data"] = '"cache", "storage"'  # the next person at this phone finds nothing
     return response
 
 

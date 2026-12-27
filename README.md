@@ -6,7 +6,7 @@ Self-directed work to a simulated client brief. Tamberwick Heating and Cooling i
 
 ## State
 
-Milestone 4 of 5 is built. What works:
+All five milestones are built. What works:
 
 - A technician asks on the phone and gets an answer from the manuals, the past jobs of the own branch and kept replies. Every sentence was checked against its source, and one press opens the picture of the page with the passage marked.
 - If a page that was used carries a WARNING, the warning stands above the answer.
@@ -14,9 +14,23 @@ Milestone 4 of 5 is built. What works:
 - When the model is down, slow or over its limit, the pages that were found and the reason are there within five seconds.
 - The owner sees for each branch what was asked, answered, passed on and marked as wrong, what it cost, and which units have no manual.
 
-The final test on the 100 closed questions, the load test and the handover come next.
+## The final test
 
-On the 50 open questions, 47 or 48 are handled right with the present settings, in three runs. These questions were used for adjusting, so the figure that counts is the one for the closed questions, at the end.
+100 questions with their right facts were written and saved before the assistant existed. They were asked once, at the end, on December 27, 2026, and nothing was adjusted afterwards.
+
+| | Result | Target |
+|---|---|---|
+| Handled right: a right answer, or "I do not know" where the sources have none | 86 of 100 | 80 |
+| A wrong answer | 2 | at most 3 |
+| Says that it does not know, 20 questions without an answer | 20 | 19 |
+| Right page in first place, 70 questions with an answer in a manual | 49 % | better than keyword search, 21 % |
+| Whole answer, 95 of 100 under | 7.4 s | 10 s |
+| Search with 250,000 past jobs and 60 technicians at once, 95 of 100 under | 105 ms | 300 ms |
+| Cost of one answer at list price | $0.0029 | $0.01 |
+
+The program marks an answer as right when it holds all the facts and names a right page. That gave 81. The other 19 were read one by one, and the reason for each is in `questions/runs/closed_read.csv`: 5 more were right, 1 was incomplete, 2 were wrong, and 11 times it said that it does not know although a manual says it. In 6 of these 11 the answer was right and the check held it back.
+
+The two wrong ones show what the check cannot do. In C013 the numbers for the discharge pressure were given as the suction pressure, because the lines of that table are shifted in the text of the manual. In C083 the answer goes straight to the compressor, and the page that begins with two relays was not found.
 
 ## How an answer comes about
 
@@ -68,7 +82,7 @@ To see the pages with something in them, `.venv\Scripts\python -m questions.demo
 Then start the assistant and open http://localhost:8400:
 
 ```
-.venv\Scripts\uvicorn assistant.web:app --port 8400
+.venv\Scripts\uvicorn assistant.web:app --port 8400 --timeout-keep-alive 75
 ```
 
 On your own computer, without https, `.env` also needs `SECURE_COOKIE=no`. The first question takes a few seconds longer, because the search model (70 MB) is downloaded once.
@@ -91,8 +105,17 @@ The tests make a database of their own beside yours and delete it afterwards. Th
 - a technician reaches no question of another person, only the lead technician of a branch sees and answers its open questions, and a kept reply never leaves the branch,
 - the pages and the reason are there within five seconds when the model refuses, hangs, is overloaded or sends nonsense,
 - the figures of the owner agree with a separate sum over all stored questions, also around midnight in two time zones,
+- odd input, large forms, addresses of others and too many questions break nothing and show nothing (`tests/test_attacks.py`),
 - no name, street or phone number of a customer is sent to the model, and nothing about the person who asks,
 - the whole path works in a browser 360 pixels wide, by keyboard, without scripts, and passes the automatic check for WCAG 2.2 AA.
+
+Load test, with Locust in an environment of its own:
+
+```
+pip install -r load/requirements.txt
+```
+
+`load/locustfile.py` says how to start it. 60 technicians ask three questions every second for six minutes, five lead technicians and the owner have their pages open, and the stand-in takes as long as the real model did. On 2 processor cores and 8 GB of memory, which the database, the assistant and the load test shared, none of 3,007 requests failed. With twelve questions every second, 95 of 100 searches took less than 148 ms.
 
 Measurements:
 
@@ -114,13 +137,17 @@ Measurements:
 - `db/`: what the assistant adds to that database
 - `assistant/`: the service. `web.py` has the pages, `questions.py` the path of a question, `search.py` the search, `model.py` the model, `check.py` the check, `warnings.py` the warnings and `overview.py` the owner's figures
 - `tests/`: the tests, the right answers, the planted mistakes and the stand-in for the model
+- `load/`: the load test
+- `docs/`: [the decisions and their reasons](docs/decisions.md) and [the security check](docs/security.md)
 
-## Limits so far
+## Limits
 
 - The free version of the model answers 500 questions a day (seen on 27 December 2026).
 - A past job is missed when the technician and the note use entirely different words, such as "block of frost" and "iced up".
 - The text of a warning is told apart from the next step by its place on the page. In a few flow charts a line too much is taken along, for example "Is there adequate fuel in tank?".
 - Names of people who are not customers, such as a neighbor, are not recognized in a question or a note.
 - Numbers inside drawings and wiring diagrams are only read in part. The text around them, tables and warnings are complete on the 30 pages that were compared by eye.
-- The rules of the check were adjusted on the right answers and planted mistakes in `tests/`. How it does on answers it has not seen is measured with the 100 closed questions at the end.
+- The check holds back right answers now and then, 6 of 100 in the final test. It stumbles over "no" and "not" in brackets or conditions, and over tables where the unit does not stand beside the number.
+- For 4 of the 70 closed questions with an answer in a manual, the right page was not among the ten that the model gets.
+- The questions, the right facts and the marking come from the same side as the assistant. They were saved before it was built, and every answer can be looked up, but nobody from outside has repeated the test.
 - The name of the job's own customer is taken out of a note, with street, phone number and email address. Names of other people in a note are not recognized.

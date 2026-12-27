@@ -1,7 +1,7 @@
 """All 60 technicians ask at the same time, on the full data.
 
     python -m tests.stand_in 8401 questions/runs/open_gemini-3.5-flash-lite_9.jsonl
-    MODEL_ADDRESS=http://127.0.0.1:8401 SECURE_COOKIE=no QUESTIONS_AN_HOUR=100000 QUESTIONS_A_DAY=100000 uvicorn assistant.web:app --port 8400
+    MODEL_ADDRESS=http://127.0.0.1:8401 SECURE_COOKIE=no QUESTIONS_AN_HOUR=100000 QUESTIONS_A_DAY=100000 uvicorn assistant.web:app --port 8400 --timeout-keep-alive 75
     locust -f load/locustfile.py --headless --host http://localhost:8400 -u 66 -r 1 -t 6m --reset-stats --only-summary
 
 The stand-in takes as long as the real model did in that run. The password of the made-up staff is read from

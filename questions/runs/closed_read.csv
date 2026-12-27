@@ -1,0 +1,20 @@
+id,by_program,after_reading,reason
+C007,to be read,right,"Down to 0 degrees F, from the right page. The program did not accept the way it was written"
+C009,to be read,right,"396 pounds stands on the plate shown on page 2-19. The data page 1-6 says 395. The manual gives both"
+C013,to be read,wrong,"305 to 325 psig is the discharge pressure. The suction pressure is 65 to 75. The lines of table 5-3 are shifted in the text"
+C021,to be read,right,"Four hours, and eight after frost, from page 4-29. More complete than what was written down before"
+C033,to be read,incomplete,"Names the input power, which is the first step, but not the circuit breakers"
+C042,to be read,right,"Off at once and direct support maintenance. The cause, liquid refrigerant, is missing, but was not asked for"
+C083,to be read,wrong,"Goes straight to the compressor. The manual for this level checks relay K6 and motor starter K3 first, on page 4-16, which was not found"
+C087,to be read,right,"Turn off and contact the supervisor, from page 3-3. The same as page 4-14"
+C025,says it does not know,says it does not know,"The answer was right, 275 pounds, and the check held it back"
+C027,says it does not know,says it does not know,"The answer was right, 194 degrees F, and the check held it back because of the word ""no"" in brackets"
+C032,says it does not know,says it does not know,"The answer was right, and the check held it back"
+C039,says it does not know,says it does not know,The page was not among the ten that were found
+C049,says it does not know,says it does not know,The page was not among the ten that were found
+C061,says it does not know,says it does not know,"The page was in seventh place, the model did not use it"
+C069,says it does not know,says it does not know,The page was not among the ten that were found
+C074,says it does not know,says it does not know,"The answer was right, 20 amps, and the check held it back because the unit stands beside the number in a table"
+C082,says it does not know,says it does not know,The page was not among the ten that were found
+C090,says it does not know,says it does not know,"The answer was right, and the check held it back because A and 1 do not stand in the quoted words"
+C091,says it does not know,says it does not know,"The answer was right, 15 seconds, and the check held it back because the page says ""does not ignite within"""

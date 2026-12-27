@@ -175,7 +175,7 @@ def test_signing_out_ends_the_session(visitor):
     client = visitor(NASHVILLE)
     cookie = client.cookies["fsp_session"]
     assert client.get("/").status_code == 200
-    client.post("/sign-out")
+    assert '"cache"' in client.post("/sign-out").headers["clear-site-data"]
     client.cookies.set("fsp_session", cookie)
     assert client.get("/").status_code == 303
 

@@ -6,6 +6,7 @@ change anything. What comes back is only a proposal, assistant/check.py decides 
 
 import html
 import json
+import logging
 import re
 import time
 from dataclasses import dataclass
@@ -16,6 +17,7 @@ from assistant.settings import setting
 
 # US dollars for a million tokens in and out, the list prices of December 27, 2026. A model that is not here has no known price.
 PRICES = {"gemini-3.5-flash-lite": (0.30, 2.50), "gemini-3.8-flash": (0.75, 3.75)}
+log = logging.getLogger("assistant")
 AGAIN = (0.7, 2)  # seconds to wait before the next tries, when the servers of the model are busy
 
 ADDRESS = "https://generativelanguage.googleapis.com/v1beta"
@@ -143,11 +145,14 @@ def ask(question, sources, seconds=20):
                                   headers={"x-goog-api-key": setting("GEMINI_API_KEY")})
         except httpx.TimeoutException:
             raise NoModel("The assistant takes too long to answer.") from None
-        except httpx.HTTPError:
+        except httpx.HTTPError as fault:
+            log.warning("The model cannot be reached: %r", fault)
             raise NoModel("The assistant cannot be reached.") from None
         if response.status_code != 503 or wait is None or wait > left:
             break
         time.sleep(wait)
+    if response.status_code != 200:
+        log.warning("The model answers with error %s: %s", response.status_code, response.text[:300])
     if response.status_code == 429:
         raise NoModel("The assistant has reached its limit of questions for now.")
     if response.status_code == 503:

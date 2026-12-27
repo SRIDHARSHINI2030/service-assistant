@@ -79,8 +79,12 @@ class StandIn(BaseHTTPRequestHandler):
 ANSWERS = [answer | {"asked": questions()[answer["question"]]["question"]} for answer in lines("right_answers.jsonl")]
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128  # with the usual 5, some questions of the load test were turned away
+
+
 def serve(port=0):
-    return ThreadingHTTPServer(("127.0.0.1", port), StandIn)
+    return Server(("127.0.0.1", port), StandIn)
 
 
 if __name__ == "__main__":
