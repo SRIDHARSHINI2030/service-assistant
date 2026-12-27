@@ -14,7 +14,7 @@
   {% for one in questions %}
   <li><a href="/asked/{{ one.id }}">{{ one.body }}</a>
     <span class="quiet">{{ branch_names[one.branch_id] }}, {{ names.get(one.asked_by, "") }}, {{ one.asked_at|clock(zones[one.branch_id]) }}.
-    {% if one.verdict == "wrong" %}Marked as wrong.{% endif %}
+    {% if one.verdict == "wrong" %}Marked as wrong. {% endif %}
     {% if one.reply %}Answered by the lead technician.{% elif one.outcome == "answered" %}Answered.{% elif one.passed_at %}Waiting for the lead technician.{% else %}No answer.{% endif %}</span></li>
   {% else %}
   <li>No question fits.</li>

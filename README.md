@@ -30,7 +30,7 @@ All five milestones are built. What works:
 
 The program marks an answer as right when it holds all the facts and names a right page. That gave 81. The other 19 were read one by one, and the reason for each is in `questions/runs/closed_read.csv`: 5 more were right, 1 was incomplete, 2 were wrong, and 11 times it said that it does not know although a manual says it. In 6 of these 11 the answer was right and the check held it back.
 
-The two wrong ones show what the check cannot do. In C013 the numbers for the discharge pressure were given as the suction pressure, because the lines of that table are shifted in the text of the manual. In C083 the answer goes straight to the compressor, and the page that begins with two relays was not found.
+The two wrong ones show what the check cannot do. In C013 the numbers for the discharge pressure were given as the suction pressure, because in that table each name stands under its number, and the model took the number below the name. In C083 the answer goes straight to the compressor, and the page that checks relay K6 and motor starter K3 first was not found.
 
 ## How an answer comes about
 
@@ -107,7 +107,8 @@ The tests make a database of their own beside yours and delete it afterwards. Th
 - the figures of the owner agree with a separate sum over all stored questions, also around midnight in two time zones,
 - odd input, large forms, addresses of others and too many questions break nothing and show nothing (`tests/test_attacks.py`),
 - no name, street or phone number of a customer is sent to the model, and nothing about the person who asks,
-- the whole path works in a browser 360 pixels wide, by keyboard, without scripts, and passes the automatic check for WCAG 2.2 AA.
+- the whole path works in a browser 360 pixels wide, by keyboard and without scripts,
+- 19 pages and states, each at 360 and 1,100 pixels, are not wider than the screen, pass the automatic check for WCAG 2.2 AA, and are reached completely with the Tab key.
 
 Load test, with Locust in an environment of its own:
 

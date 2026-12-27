@@ -1,7 +1,7 @@
 id,by_program,after_reading,reason
 C007,to be read,right,"Down to 0 degrees F, from the right page. The program did not accept the way it was written"
 C009,to be read,right,"396 pounds stands on the plate shown on page 2-19. The data page 1-6 says 395. The manual gives both"
-C013,to be read,wrong,"305 to 325 psig is the discharge pressure. The suction pressure is 65 to 75. The lines of table 5-3 are shifted in the text"
+C013,to be read,wrong,"305 to 325 psig is the discharge pressure. The suction pressure is 65 to 75. In table 5-3 each name stands under its number, and the model took the number below the name"
 C021,to be read,right,"Four hours, and eight after frost, from page 4-29. More complete than what was written down before"
 C033,to be read,incomplete,"Names the input power, which is the first step, but not the circuit breakers"
 C042,to be read,right,"Off at once and direct support maintenance. The cause, liquid refrigerant, is missing, but was not asked for"
