@@ -8,7 +8,7 @@ Written on 27 December 2026 from the manuals and the made-up past jobs, before a
 | | open | closed |
 |---|---|---|
 | Answer in a manual | 35 | 70 |
-| Answer in a past job of the own branch | 5 | 10 |
+| Answer in a past job of the technician's own branch | 5 | 10 |
 | No answer | 10 | 20 |
 
 | Column | Meaning |

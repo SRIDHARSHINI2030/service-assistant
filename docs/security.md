@@ -8,7 +8,7 @@ Accounts, passwords and sessions belong to the field service platform. Its own c
 
 | | Technician | Lead technician | Owner | Dispatcher, customer, stranger |
 |---|---|---|---|---|
-| Ask, and see the own questions | yes | yes | no | no |
+| Ask, and see one's own questions | yes | yes | no | no |
 | Past jobs in the answers | own branch | own branch | does not ask | no |
 | Open questions of the branch, reply, keep | no | own branch | reads all | no |
 | Overview, all questions, name lead technicians | no | no | yes | no |
@@ -26,7 +26,7 @@ The list is the OWASP Top 10 for LLM Applications 2026.
 | 2 Sensitive information | Jobs of other branches are never found. Names, streets and phone numbers are taken out before sending | 250 attempts, 0 leaks. With the row rule taken out, 50 of 50 succeed. 100 questions that name customers, 0 names sent |
 | 3 Excessive agency | None. The model cannot call anything | Nothing to test |
 | 4 Supply chain | All packages are pinned. The model for the search is loaded from its publisher once | See below |
-| 5 Poisoned data | Only a lead technician can keep a reply, for the own branch, and can take it back | Browser tests |
+| 5 Poisoned data | Only a lead technician can keep a reply, for their own branch, and can take it back | Browser tests |
 | 6 Unbounded consumption | 30 questions an hour for a person, 500 a day for the company, 500 characters for a question, 64 KB for a form | Tested, also that the pages still come when the limit is reached |
 | 7 Misinformation | Every sentence and number is compared with its source | 50 of 50 planted mistakes caught. In the final test 2 of 100 answers were wrong all the same: right numbers in the wrong place |
 | 8 Hidden context | The instructions hold no secret | They are in `assistant/model.py` for everybody to read |

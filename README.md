@@ -1,14 +1,18 @@
 # Service assistant
 
-An assistant for the technicians of a heating and cooling company. A technician asks a question on the phone. The assistant looks it up in the equipment manuals and in past jobs of the own branch, and answers with the page it used. When the sources do not hold the answer, it says so and passes the question to a person.
+An assistant for the technicians of a heating and cooling company. A technician asks a question on the phone. The assistant looks it up in the equipment manuals and in the past jobs of the technician's own branch, and answers with the page it used. When the sources do not hold the answer, it says so and passes the question to a person.
 
 Self-directed work to a simulated client brief. Tamberwick Heating and Cooling is a made-up company, and all jobs and people are generated. The manuals are real.
+
+![Three phone screens: an answer with its source, the page of the manual with the passage marked, and a question the assistant does not know](docs/pictures/phones.png)
+
+Left: the answer and where it comes from. Middle: the page of the manual, with the passage marked. Right: no source has the answer, so the assistant says so, and a colleague gets the question.
 
 ## State
 
 All five milestones are built. What works:
 
-- A technician asks on the phone and gets an answer from the manuals, the past jobs of the own branch and kept replies. Every sentence was checked against its source, and one press opens the picture of the page with the passage marked.
+- A technician asks on the phone and gets an answer from the manuals, the past jobs of their own branch and kept replies. Every sentence was checked against its source, and one press opens the picture of the page with the passage marked.
 - If a page that was used carries a WARNING, the warning stands above the answer.
 - What the assistant does not know goes to the lead technician of the branch. The reply appears on the phone by itself, and a reply that is kept is used for the next question.
 - When the model is down, slow or over its limit, the pages that were found and the reason are there within five seconds.
@@ -35,7 +39,7 @@ The two wrong ones show what the check cannot do. In C013 the numbers for the di
 ## How an answer comes about
 
 1. Names, streets, phone numbers and email addresses of customers are taken out of the question.
-2. The question is looked up in two ways, by words and by meaning: in the manuals, and in the past jobs and kept replies that the person may see. The ten best pages, the ten best jobs and three replies are taken. If the question names a unit, only that unit is searched. All of this runs in the own database and on the own computer.
+2. The question is looked up in two ways, by words and by meaning: in the manuals, and in the past jobs and kept replies that the person may see. The ten best pages, the ten best jobs and three replies are taken. If the question names a unit, only that unit is searched. All of this runs in the project's own database and on its own computer.
 3. The model gets the question and these sources, nothing else. It has no tools. It returns sentences, and with each sentence the source and the exact words it rests on.
 4. The program looks for these words in the stored source. Every number has to stand in them with the same unit, every name and part name in the source, and a sentence must not say the opposite. If one sentence fails, the whole answer is held back and the technician reads "I do not know" with the closest pages, and the question goes to the lead technician.
 
@@ -43,7 +47,7 @@ The check proves that the words are in the source. It cannot prove that they ans
 
 ## Why a job of another branch cannot come out
 
-The search for past jobs runs in the database with the rights of the person who asks. The row rule of the table lets a technician see the own branch only, so the program that builds the question for the model never holds a job of another branch. Neither the wording of a question nor the model can change that. `tests/attempts.py` makes 250 attempts, and the same attempts succeed when the rule is taken out.
+The search for past jobs runs in the database with the rights of the person who asks. The row rule of the table lets a technician see only their own branch, so the program that builds the question for the model never holds a job of another branch. Neither the wording of a question nor the model can change that. `tests/attempts.py` makes 250 attempts, and the same attempts succeed when the rule is taken out.
 
 ## Run it
 

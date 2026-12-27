@@ -4,7 +4,7 @@
 
 **The check is strict on purpose.** In the final test it held back six answers that were right. The technician then reads "I do not know", sees the page, and the question goes to a person. That costs a few minutes. A wrong pressure costs more.
 
-**Past jobs are searched with the rights of the person who asks.** The row rule of the table lets a technician see the own branch only. The model never holds a job of another branch, so no wording can bring one out. Nothing about branches stands in the instructions for the model.
+**Past jobs are searched with the rights of the person who asks.** The row rule of the table lets a technician see only their own branch. The model never holds a job of another branch, so no wording can bring one out. Nothing about branches stands in the instructions for the model.
 
 **The model has no tools.** It reads up to 23 sources and writes a few sentences. It cannot search, open or change anything.
 
@@ -14,7 +14,7 @@
 
 **The jobs of a branch are stored next to each other.** Before that, a question that names no unit read all 250,000 jobs twice and took 235 ms. Reading one branch takes 96 ms.
 
-**The search runs on the own computer.** The model for the meaning (bge-small-en-v1.5, 70 MB) needs no graphics card. A question costs 7 ms, and nothing leaves the house for it.
+**The search runs on the company's own computer.** The model for the meaning (bge-small-en-v1.5, 70 MB) needs no graphics card. A question costs 7 ms, and nothing leaves the house for it.
 
 **The small model of the provider.** On the open questions the larger one, Gemini 3.8 Flash, answered 2 of 50, because it was overloaded and its free version allows 20 questions a day. The two answers took 43 and 48 seconds. The comparison that the brief asked for was not possible. Gemini 3.5 Flash-Lite handled 47 or 48 of the 50 right with low thinking.
 
@@ -26,7 +26,7 @@
 
 **A warning is copied from the page, never written by the model.** The signs are pictures in the manuals. Their text was read once for all 702 of them and is stored with the page.
 
-**A kept reply is a source like a page.** The lead technician's words go through the same check. A kept reply counts only for the own branch, because a trick that works on the units in Nashville can be wrong for those in Lexington.
+**A kept reply is a source like a page.** The lead technician's words go through the same check. A kept reply counts only for its own branch, because a trick that works on the units in Nashville can be wrong for those in Lexington.
 
 **A limit for each person and for each day.** 30 questions an hour for one person, 500 a day for the company. The first stops one account from using up everything, the second is the highest bill a day can bring. At the list price of December 27, 2026 that is about $1.50.
 
