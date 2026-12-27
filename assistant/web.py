@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
+import psycopg
 from fastapi import FastAPI, Form, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -26,11 +27,12 @@ HERE = Path(__file__).parent
 SAFE = setting("SECURE_COOKIE", "yes") != "no"  # "no" is for work on one's own computer, without https
 COOKIE = "__Host-fsp_session" if SAFE else "fsp_session"  # the cookie of the platform: signed in there is signed in here
 HOURS = 12
+LARGEST = 64 * 1024  # bytes of a form. The longest reply has 2,000 characters
 RULES = ("default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; form-action 'self'; "
          "frame-ancestors 'none'; base-uri 'none'")
 
 log = logging.getLogger("assistant")
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, max_body_size=LARGEST)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 pages = Jinja2Templates(directory=HERE / "pages")
 pages.env.trim_blocks = pages.env.lstrip_blocks = True
@@ -62,6 +64,20 @@ def not_there(request, fault):
     return pages.TemplateResponse(request, "fault.html", {"text": text}, status_code=fault.status_code)
 
 
+@app.exception_handler(psycopg.DataError)
+def not_readable(request, fault):
+    """Input that the database cannot store, such as a zero byte. No person types that."""
+    log.warning("Input refused by the database: %s", fault)
+    return pages.TemplateResponse(request, "fault.html", {"text": "The assistant cannot read this input."}, status_code=400)
+
+
+@app.exception_handler(Exception)
+def our_mistake(request, _):
+    """The server writes the reason into its log. The page only says that it did not work."""
+    return with_safety_headers(request, pages.TemplateResponse(
+        request, "fault.html", {"text": "Something went wrong on our side. Please try again in a moment, or ask a colleague."}, status_code=500))
+
+
 @app.middleware("http")
 async def every_request(request: Request, call_next):
     # A form on another website must not be able to send something in the name of the person signed in.
@@ -69,10 +85,16 @@ async def every_request(request: Request, call_next):
         origin = request.headers.get("origin")
         if not origin or urlsplit(origin).netloc != request.headers.get("host"):
             return Response("This form was sent from another website.", 403, media_type="text/plain")
-    response = await call_next(request)
+    return with_safety_headers(request, await call_next(request))
+
+
+def with_safety_headers(request, response):
     response.headers["Content-Security-Policy"] = RULES
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    if SAFE:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     if not request.url.path.startswith(("/static/", "/picture/")):
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -186,6 +208,8 @@ def ask(request: Request, question: str = Form(""), unit: str = Form("")):
         technician(person)
         known = manuals(db)
         fault = "Please write your question." if len(body) < 3 else "Please keep it under 500 characters." if len(body) > 500 else None
+        if not fault and questions.limits_reached(db)[0]:
+            fault = f"You have asked {questions.AN_HOUR} questions within an hour. Please wait a little, or ask a colleague."
         if fault:
             return page_of(request, db, person, "ask.html", 400, manuals=known, latest=questions.latest(db, person), body=question, unit=unit, fault=fault)
         chosen = int(unit) if unit in {str(key) for key, *_ in known} else None

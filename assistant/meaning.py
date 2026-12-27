@@ -20,6 +20,7 @@ def of_passages(texts):
     return numpy.array(list(_model().embed(texts, batch_size=32)), dtype=numpy.float16)
 
 
+@lru_cache(maxsize=100)  # a question is looked up in the pages, the jobs and the replies
 def of_question(text):
     return next(iter(_model().query_embed([text]))).astype(numpy.float16)
 

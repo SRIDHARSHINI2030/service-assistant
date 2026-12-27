@@ -99,6 +99,7 @@ def stand_in():
 def site(urls, stand_in):
     """The assistant itself, running with the test database and the stand-in."""
     os.environ |= {"DATABASE_URL": urls["web"], "MODEL_ADDRESS": stand_in.address, "GEMINI_API_KEY": "key-of-the-tests", "SECURE_COOKIE": "no",
+                   "QUESTIONS_AN_HOUR": "100000", "QUESTIONS_A_DAY": "100000",
                    "MANUALS_FOLDER": "tests/manuals"}
     from assistant.database import pool
     from assistant.web import app

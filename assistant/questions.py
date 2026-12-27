@@ -11,6 +11,10 @@ from assistant import model
 from assistant.check import Refused, check
 from assistant.database import work
 from assistant.search import about, find, find_jobs, find_replies, read, read_jobs, read_replies
+from assistant.settings import setting
+
+AN_HOUR = int(setting("QUESTIONS_AN_HOUR", 30))  # for one person
+A_DAY = int(setting("QUESTIONS_A_DAY", 500))  # for the whole company, so that the bill of a day has a limit
 
 FIELDS = """q.id, q.asked_by, q.branch_id, q.body, q.asked_at, q.found, q.jobs, q.replies, q.outcome::text, q.sentences, q.why, q.passed_at, q.verdict,
             q.units, r.body as reply, r.kept, r.replied_at, r.replied_by, r.id as reply_id"""
@@ -43,6 +47,11 @@ class Question:
 def for_the_model(db, body):
     """The question without names, streets, phone numbers and email addresses of customers."""
     return db.execute("select assist.without_people(%s)", (body,)).fetchone()[0]
+
+
+def limits_reached(db):
+    """(whether this person has asked enough for now, whether the whole company has)"""
+    return db.execute("select hour, day from assist.limits_reached(%s, %s)", (AN_HOUR, A_DAY)).fetchone()
 
 
 def ask(db, person, body, manual=None):
@@ -116,6 +125,7 @@ def answer(session_key, number):
         if question.outcome != "open":
             return True
         cleaned, sources = for_the_model(db, question.body), sources_of(db, question)
+        _, enough = limits_reached(db)
     with _lock:
         first = number not in _busy
         _busy.add(number)
@@ -126,7 +136,10 @@ def answer(session_key, number):
                 break
         return True
     try:
-        outcome, sentences, why, reply = decide(cleaned, sources)
+        if enough:
+            outcome, sentences, why, reply = "no model", None, f"The limit of {A_DAY:,} questions in 24 hours is reached.", None
+        else:
+            outcome, sentences, why, reply = decide(cleaned, sources)
         with work(session_key) as (db, _):
             db.execute(
                 """update assist.question set outcome = %s, sentences = %s, why = %s, answered_at = now(), model = %s, tokens_in = %s, tokens_out = %s,
