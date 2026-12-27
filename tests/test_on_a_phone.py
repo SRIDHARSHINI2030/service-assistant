@@ -32,6 +32,7 @@ def phone(browser, site):
         page.get_by_label("Email").fill("technician1.lexington@example.com")
         page.get_by_label("Password").fill("only for tests")
         page.get_by_role("button", name="Sign in").click()
+        expect(page.get_by_role("heading", name="What do you need to know?")).to_be_visible()
         return page
 
     yield open_page
