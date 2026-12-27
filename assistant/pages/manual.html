@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set name = page.label if page.label.startswith("sheet") else "page " ~ page.label %}
+{% set name = page.name %}
 {% set back = "question=" ~ question.id if question else "" %}
 {% block title %}{{ page.number }}, {{ name }}{% endblock %}
 {% block main %}

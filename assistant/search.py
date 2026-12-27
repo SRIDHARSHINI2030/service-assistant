@@ -1,12 +1,16 @@
-"""Finds the pages of the manuals that fit a question."""
+"""Finds the manual pages and the past jobs that fit a question."""
 
 import re
+import time
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
+from itertools import chain
 
 from assistant import meaning
 
-HOW_MANY = 10
+HOW_MANY = 10  # pages
+HOW_MANY_JOBS = 10
 
 
 @dataclass
@@ -28,6 +32,58 @@ class Page:
     def heading(self):
         return " / ".join(dict.fromkeys(heading for _, heading in self.headings))
 
+    @property
+    def name(self):
+        return self.label if self.label.startswith("sheet") else f"page {self.label}"
+
+    @property
+    def key(self):
+        return ("page", self.manual_id, self.sheet)
+
+
+@dataclass
+class Job:
+    """A past job as a source, with the same names as a page, so that the check treats both alike."""
+    id: int
+    number: int
+    unit: str
+    kind: str
+    finished_on: date
+    note: str
+
+    headings = ()
+    heading = ""
+
+    @property
+    def name(self):
+        return f"job {self.number}"
+
+    label = name
+
+    @property
+    def title(self):
+        return self.unit
+
+    @property
+    def text(self):
+        day = self.finished_on
+        return f"Finished on {day:%B} {day.day}, {day.year}\nUnit: {self.unit}\nKind of job: {self.kind}\nNote: {self.note}"
+
+    @property
+    def lines(self):
+        return [[0, n, 0, n, line, 0, n] for n, line in enumerate(self.text.split("\n"))]
+
+    @property
+    def key(self):
+        return ("job", self.id)
+
+
+@dataclass
+class Units:
+    """What the question names. Units without a manual have only past jobs."""
+    manuals: list
+    others: list
+
 
 @lru_cache
 def pattern(name):
@@ -43,13 +99,49 @@ def units_named(question, names):
     return [key for key, all_names in names.items() if any(pattern(name).search(question) for name in all_names)]
 
 
+_names = {"until": 0.0, "manuals": {}, "others": {}}  # the same for everybody, looked up again every few minutes
+
+
+def units_in(db, question):
+    if time.monotonic() > _names["until"]:
+        manuals = dict(db.execute("select id, names from assist.manual").fetchall())
+        without = [name for name, manual in db.execute("select name, manual_id from assist.unit_names()") if not manual]
+        _names.update(until=time.monotonic() + 300, manuals=manuals, others={name: [name.split(",")[0]] for name in without})
+    return Units(units_named(question, _names["manuals"]), units_named(question, _names["others"]))
+
+
 def find(db, question, manual=None, how_many=HOW_MANY):
-    """The best pages first. Without a chosen manual, the question is searched for the name of a unit."""
-    names = dict(db.execute("select id, names from assist.manual").fetchall())
-    manuals = [manual] if manual else units_named(question, names)
+    """The best pages first. Without a chosen manual, the question is searched for the name of a unit. When it names
+    only a unit that has no manual, there is no page: the pages of other units would only lead to a wrong answer."""
+    named = Units([manual], []) if manual else units_in(db, question)
+    if named.others and not named.manuals:
+        return []
     places = db.execute("select manual_id, sheet from assist.find_pages(%s, %s::halfvec, %s::smallint[], %s)",
-                        (question, meaning.as_text(meaning.of_question(question)), manuals or None, how_many)).fetchall()
+                        (question, meaning.as_text(meaning.of_question(question)), named.manuals or None, how_many)).fetchall()
     return read(db, places)
+
+
+def find_jobs(db, question, manual=None, how_many=HOW_MANY_JOBS):
+    """Past jobs that the person who is signed in may see. This function knows nothing about branches. The row rule
+    in the database does."""
+    found = units_in(db, question)
+    named = Units([manual], []) if manual else found
+    # The unit is a condition already. In the words, its name would count more than "squirrel".
+    words = question
+    for name in [*chain(*(_names["manuals"][key] for key in named.manuals)), *chain(*(_names["others"][name] for name in named.others))]:
+        words = pattern(name).sub(" ", words)
+    units = named.others and named.others + [name for name, key in db.execute("select name, manual_id from assist.unit_names()") if key in named.manuals]
+    ids = db.execute("select job_id from assist.find_jobs(%s, %s::halfvec, %s::smallint[], %s::text[], %s)",
+                     (words, meaning.as_text(meaning.of_question(question)), None if units else named.manuals or None, units or None, how_many)).fetchall()
+    return read_jobs(db, [key for (key,) in ids])
+
+
+def read_jobs(db, ids):
+    rows = db.execute(
+        """select p.job_id, p.number, coalesce(p.unit, 'unit not known'), p.kind, p.finished_on, p.note
+           from unnest(%s::bigint[]) with ordinality as wanted (job_id, place) join assist.past_job p using (job_id)
+           order by wanted.place""", (ids,)).fetchall()
+    return [Job(*row) for row in rows]
 
 
 def read(db, places):

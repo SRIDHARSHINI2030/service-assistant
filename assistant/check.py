@@ -1,12 +1,13 @@
 """Decides whether an answer may be shown. The model has no say in this.
 
-The model hands over sentences, and with each the page and the exact words it rests on. A sentence passes when
-  1. it names one of the pages that were found for the question,
+The model hands over sentences, and with each the source and the exact words it rests on. A source is a manual page or
+a past job. Below, "page" means both. A sentence passes when
+  1. it names one of the sources that were found for the question,
   2. the words it quotes stand on that page, in the same order,
   3. every number in it stands in the quoted words, with the same unit,
   4. every part name such as K4 or CB2 stands there too,
   5. it does not say the opposite: "open" where the page says "closed", "must not" where the page says "must",
-  6. most of its other words come from the quoted words or from the question.
+  6. names and words in capitals stand on the page, and most of the other words in the quotes or in the question.
 One sentence that fails is enough to hold back the whole answer.
 
 This proves that the words are on the page. It cannot prove that they answer the question.
@@ -48,13 +49,14 @@ NOT_IN_FRONT = re.compile(r"un(?!it|til|der|ion)|inop|incorr|insuff|incompl|impr
 switched_on = re.compile(r"\b(?:turn(?:ed|ing)?|set)\b.{0,30}\bon\b|\bswitch(?:ed)? on\b", re.IGNORECASE).search
 SMALL_WORDS = set("""a an the of to in on at by for from with and or but if then than that this these those it its is are be been was were has have had do does
     did as so when while until after before into onto out up down off over under again also only both each every all any some you your we our they
-    them there here can may must should will would could which what who how where why i yes about between during more most less least one""".split())
+    them there here can may must should will would could which what who how where why i yes about between during more most less least one need needs needed require requires required
+    earlier job jobs cause causes caused""".split())
 
 
 @dataclass
 class Checked:
     text: str
-    page: int              # place in the list of pages that were found
+    source: object         # the page or the past job it rests on
     marks: list            # boxes on the page: [left, top, right, bottom]
     heading: str           # of the part of the page where they are
 
@@ -79,7 +81,14 @@ def is_number(token):
 def tokens(text):
     text = text.lower().replace("\u2019", "'").replace("\u2018", "'").replace("de-energ", "deenerg")
     text = re.sub(r"\s*\u00b0\s*(?=[fc]\b)", " ", text)  # "70\u00b0F" and "70 F" are the same
+    text = re.sub(r"(?<=\d),(?=\d{1,2}(?!\d))", ".", text)  # "24,0 inch" is a point that was read wrongly
     return [value(token) if is_number(token) else token for token in TOKEN.findall(text)]
+
+
+def without_metric(text):
+    """The sentence without "(33.04 to 34.45 kg/cm2)". The technicians work in US units, and the raised and small figures
+    of the metric values are where the manuals were read wrongly most often."""
+    return re.sub(r"\s*\((?=[^()]*\d)[^()]*(?:kg|\bcm|\bmm|\u00b0\s?C|\bC|degrees C|kPa|\bcu m)\b[^()]*\)", "", text)
 
 
 def stem(word):
@@ -137,7 +146,8 @@ class PageText:
 
         In a drawing or in columns, a short label can stand between two lines that belong together: "Is the valve
         set between | FUEL GAGE / INTERNAL TANK or EXTERNAL TANK". Up to two such pieces may be left out, but never
-        one with a number or a "not". Otherwise the name of one row could stand beside the value of another.
+        one with a number or a "not". Otherwise the name of one row could stand beside the value of another. A single
+        2 or 3 is the raised figure of "kg/cm2", which slipped into the line above.
         """
         found = None
         for start, token in enumerate(self.tokens):
@@ -155,7 +165,10 @@ class PageText:
                 piece, there = self.piece_of[here], here
                 while there < len(self.tokens) and self.piece_of[there] == piece:
                     there += 1
-                if left_out < 2 and there - here <= 4 and not any(isinstance(token, float) or token in NOT for token in self.tokens[here:there]):
+                between = self.tokens[here:there]
+                if between in ([2.0], [3.0]):
+                    here = there
+                elif left_out < 2 and len(between) <= 4 and not any(isinstance(token, float) or token in NOT for token in between):
                     here, left_out = there, left_out + 1
             if here >= len(self.tokens) or self.tokens[here] != word:
                 return None
@@ -175,20 +188,21 @@ def denied_words(text):
     return found
 
 
-def check_sentence(sentence, pages, question):
+def check_sentence(sentence, sources, question):
     if not isinstance(sentence, dict):
         raise Refused("not a sentence with its page and its quotes")
-    text, place, quotes = str(sentence.get("text") or "").strip(), sentence.get("page"), sentence.get("quotes") or []
+    text, place, quotes = without_metric(str(sentence.get("text") or "")).strip(), sentence.get("source"), sentence.get("quotes") or []
     quotes = quotes if isinstance(quotes, list) else [quotes]
     if not text:
         raise Refused("an empty sentence")
-    if not isinstance(place, int) or isinstance(place, bool) or not 1 <= place <= len(pages):
-        raise Refused(f"names no page that was found: {text}")
+    if not isinstance(place, int) or isinstance(place, bool) or not 1 <= place <= len(sources):
+        raise Refused(f"names no source that was found: {text}")
     if not quotes:
         raise Refused(f"rests on nothing: {text}")
 
-    page, marks, quoted = PageText(pages[place - 1].lines), set(), []
-    above = tokens(f"{pages[place - 1].title} units {pages[place - 1].unit} page {pages[place - 1].label} section {pages[place - 1].heading}")
+    source = sources[place - 1]
+    page, marks, quoted = PageText(source.lines), set(), []
+    above = tokens(f"{source.title} units {source.unit} page {source.label} section {source.heading}")
     # The model may leave something out in the middle and write "...". Each part has to be there. The longest part is
     # looked up first, and the others near it, because "(See para 4-23.)" can stand on a page several times.
     parts = [part for quote in quotes for part in re.split(r"\.{3,}|\u2026", str(quote))]
@@ -200,7 +214,7 @@ def check_sentence(sentence, pages, question):
         if places is None and any(above[n:n + len(words)] == words for n in range(len(above))):
             continue  # the line that names the unit above the page. True, but it proves nothing
         if places is None:
-            raise Refused(f"not on page {pages[place - 1].label}: \"{part.strip()}\"")
+            raise Refused(f"not on {source.name}: \"{part.strip()}\"")
         marks.update(places)
         quoted += [*words, "|"]
     if sum(word != "|" for word in quoted) < FEWEST_WORDS:
@@ -208,7 +222,7 @@ def check_sentence(sentence, pages, question):
 
     said, there = spelled_out(tokens(text)), spelled_out(quoted)
     parts_there = {name for quote in quotes for name in PART.findall(str(quote).upper())}
-    parts_known = parts_there | set(PART.findall(question.upper())) | set(PART.findall(f"{pages[place - 1].unit} {pages[place - 1].number}".upper()))
+    parts_known = parts_there | set(PART.findall(question.upper())) | set(PART.findall(f"{source.unit} {source.number}".upper()))
     parts_said = [name for name in PART.findall(re.sub(r"(?<=\d),(?=\d{3})", "", text)) if not NUMBER_WITH_UNIT.fullmatch(name)]
     for name in parts_said:
         # "thermostat (S1)" may stand in the line above the quoted one. It counts when the page has the two words before it too.
@@ -216,8 +230,10 @@ def check_sentence(sentence, pages, question):
         if name not in parts_known and not (len(words) > 2 and page.places(words)):
             raise Refused(f"{name} is not in the quoted words: {text}")
 
+    parts_said += [name for name in re.findall(r"\b[A-Za-z]{3,}-\d+\b", text) if page.places(tokens(name))]  # Refrigerant-22
+
     # Numbers that belong to a name, such as the 9,000 in "the 9,000 BTU unit", are checked as names.
-    unit_name = {number for number, unit in numbers_with_units(tokens(f"{question} {pages[place - 1].title}")) if unit == "btu"}
+    unit_name = {number for number, unit in numbers_with_units(tokens(f"{question} {source.title}")) if unit == "btu"}
     in_names = {number for name in parts_said for number in tokens(name) if isinstance(number, float)}
     numbers_there = numbers_with_units(there)
     for number, unit in numbers_with_units(said):
@@ -239,8 +255,14 @@ def check_sentence(sentence, pages, question):
                 raise Refused(f"the page says \"{min(words_there & that)}\": {text}")
     if switched_on(text) and "off" in words_there and "on" not in words_there:
         raise Refused(f"the page says \"off\": {text}")
-    if "off" in said_words and "off" not in words_there | asked:
+    if "off" in said_words and "off" not in page.tokens:
         raise Refused(f"the page does not say \"off\": {text}")
+    # A name, or a word in capitals, has to stand in the source itself. That it stands in the question is not enough:
+    # "What did Nashville do?" must not be answered with a job of Louisville, as if it were one of Nashville.
+    known_names = {*(word for word in page.tokens if isinstance(word, str)), *above}
+    for name in re.findall(r"(?<=[\w,;:)\"'] )[A-Z][A-Za-z]{2,}\b", text):
+        if name.lower() not in known_names | SMALL_WORDS | UNIT.keys():
+            raise Refused(f"{name} does not stand on {source.name}: {text}")
     if said_words & NOT and not words_there & NOT and not any(NOT_IN_FRONT.match(word) for word in words_there):
         # "It does not come back by itself" answers the question. "It must not be reset by hand" turns the page around.
         denied = denied_words(text)
@@ -253,17 +275,17 @@ def check_sentence(sentence, pages, question):
         if denied and not said_words & NOT and own and len(own & content(words)) / len(own) > LEAST_COMMON_WORDS:
             raise Refused(f"the page says \"{min(denied)}\": {text}")
 
-    unknown = own - content(there) - content(asked) - content(tokens(pages[place - 1].heading))
+    unknown = own - content(there) - content(asked) - content(tokens(f"{source.heading} {source.title}"))
     if len(unknown) > 1 and len(unknown) / len(own) > 1 - LEAST_COMMON_WORDS:
         raise Refused(f"says something else than the page: {text}")
     first = page.pieces[min(marks)][6]
-    heading = next((heading for line, heading in reversed(pages[place - 1].headings) if line <= first), "")
-    return Checked(text, place, [page.pieces[n][:4] for n in sorted(marks)], heading)
+    heading = next((heading for line, heading in reversed(source.headings) if line <= first), "")
+    return Checked(text, source, [page.pieces[n][:4] for n in sorted(marks)], heading)
 
 
-def check(answer, pages, question):
+def check(answer, sources, question):
     """The checked sentences. Raises Refused when a single one fails."""
     sentences = answer.get("sentences") or []
     if not sentences:
         raise Refused("no sentence")
-    return [check_sentence(sentence, pages, question) for sentence in sentences]
+    return [check_sentence(sentence, sources, question) for sentence in sentences]

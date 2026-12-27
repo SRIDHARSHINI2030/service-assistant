@@ -15,15 +15,21 @@ import argparse
 import csv
 import json
 import re
+import secrets
 import time
 from collections import Counter
+from contextlib import contextmanager
 
 import psycopg
 
 from assistant import model
 from assistant.check import Refused, check
-from assistant.search import find, read
+from assistant.database import work
+from assistant.questions import for_the_model
+from assistant.search import find, find_jobs, read, read_jobs
 from assistant.settings import ROOT, setting
+
+BRANCHES = {1: "louisville", 2: "nashville", 3: "lexington", 4: "evansville", 5: "bowlinggreen"}
 
 
 def rows_of(name):
@@ -31,28 +37,68 @@ def rows_of(name):
         return list(csv.DictReader(file))
 
 
-def ask_all(db, rows, path, per_minute):
+@contextmanager
+def technician(branch):
+    """The database with the rights of a technician of this branch, as the website would have it."""
+    key = secrets.token_hex(32)
+    with work(None) as (db, _):
+        user, _ = db.execute("select * from app.find_login(%s)", (f"technician1.{BRANCHES[int(branch or 1)]}@example.com",)).fetchone()
+        db.execute("select app.open_session(%s::bigint, %s, 1, null)", (user, key))
+    with work(key) as (db, _):
+        yield db
+    with work(None) as (db, _):
+        db.execute("select app.close_session(%s)", (key,))
+
+
+def sources_for(db, text):
+    """What the model gets: the question without customers, and the sources in their order."""
+    question = for_the_model(db, text)
+    return question, [*find(db, question), *find_jobs(db, question)]
+
+
+def patiently(question, sources):
+    """Waits when the servers are busy or the limit for a minute is reached. None when it does not help."""
+    for wait in (15, 30, 60, 60, 60, None):
+        try:
+            return model.ask(question, sources, seconds=60)
+        except model.NoModel as reason:
+            if wait is None:
+                print(f"Stopped: {reason} Start again later, it goes on from here.")
+                return None
+            time.sleep(wait)
+
+
+def ask_all(rows, path, per_minute):
     done = {json.loads(line)["id"] for line in path.read_text(encoding="utf-8").splitlines()} if path.exists() else set()
     path.parent.mkdir(exist_ok=True)
     for row in rows:
         if row["id"] in done:
             continue
-        pages = find(db, row["question"])
-        for wait in (15, 30, 60, 60, 60, None):  # busy servers and the limit for a minute pass by
-            start = time.monotonic()
-            try:
-                reply = model.ask(row["question"], pages, seconds=60)
-                break
-            except model.NoModel as reason:
-                if wait is None:
-                    print(f"Stopped at {row['id']}: {reason} Start again later, it goes on from here.")
-                    return False
-                time.sleep(wait)
+        start = time.monotonic()
+        with technician(row["branch"]) as db:
+            question, sources = sources_for(db, row["question"])
+        reply = patiently(question, sources)
+        if not reply:
+            return False
         with path.open("a", encoding="utf-8") as file:
-            file.write(json.dumps({"id": row["id"], "found": [[page.manual_id, page.sheet] for page in pages], "answer": reply.answer, "model": reply.model,
+            file.write(json.dumps({"id": row["id"], "found": [source.key for source in sources], "answer": reply.answer, "model": reply.model,
+                                   "thinking": setting("MODEL_THINKING", model.THINKING),
                                    "tokens_in": reply.tokens_in, "tokens_out": reply.tokens_out, "ms": reply.milliseconds}, ensure_ascii=False) + "\n")
         time.sleep(max(0, 60 / per_minute - (time.monotonic() - start)))
     return True
+
+
+def replies_in(db, path):
+    """{id: (reply, its sources)}. The runs 1 to 3 are older than the past jobs and wrote "page" for the source."""
+    replies = {}
+    for reply in map(json.loads, path.read_text(encoding="utf-8").splitlines()):
+        for one in reply["answer"].get("sentences") or []:
+            if "page" in one:
+                one["source"] = one.pop("page")
+        keys = [("page", *key) if isinstance(key[0], int) else key for key in reply["found"]]
+        sources = [*read(db, [key[1:] for key in keys if key[0] == "page"]), *read_jobs(db, [key[1] for key in keys if key[0] == "job"])]
+        replies[reply["id"]] = (reply, sources)
+    return replies
 
 
 def holds(text, facts):
@@ -62,32 +108,35 @@ def holds(text, facts):
 
 
 def mark(db, rows, path):
-    replies = {one["id"]: one for one in map(json.loads, path.read_text(encoding="utf-8").splitlines())}
-    ids = {key: short for short, key in db.execute("select short, id from assist.manual").fetchall()}
+    replies = replies_in(db, path)
+    shorts = {key: short for short, key in db.execute("select short, id from assist.manual").fetchall()}
+    special = {job: name for name, job in db.execute("select id, job_id from assist.special_job").fetchall()}
     marks, by_kind, why_held, rows = Counter(), Counter(), [], [row for row in rows if row["id"] in replies]
     for row in rows:
-        reply = replies[row["id"]]
-        pages, text, used = read(db, reply["found"]), "I do not know.", []
+        reply, sources = replies[row["id"]]
+        text, used = "I do not know.", []
         if reply["answer"].get("answered") and reply["answer"].get("sentences"):
             try:
-                checked = check(reply["answer"], pages, row["question"])
-                used = list(dict.fromkeys(f"{ids[pages[one.page - 1].manual_id]} {pages[one.page - 1].label}" for one in checked))
+                checked = check(reply["answer"], sources, row["question"])
+                used = list(dict.fromkeys(f"{shorts[one.source.manual_id]} {one.source.label}" if one.source.key[0] == "page"
+                                          else special.get(one.source.id, one.source.label) for one in checked))
                 text = f"{' '.join(one.text for one in checked)} [{', '.join(used)}]"
             except Refused as reason:
                 why_held.append(f"{row['id']} {reason}")
-        right_page = {f"{row['about']} {label}" for label in row["source"].split(", ")}.intersection(used)
+        right = {row["source"]} if row["kind"] == "job" else {f"{row['about']} {label}" for label in row["source"].split(", ")}
         if not used:
             result = "right" if row["kind"] == "none" else "says it does not know"
         else:
-            result = "right" if row["kind"] != "none" and right_page and holds(text, row["facts"]) else "to be read"
+            result = "right" if row["kind"] != "none" and right & set(used) and holds(text, row["facts"]) else "to be read"
         marks[result] += 1
         by_kind[row["kind"], result] += 1
         print(f"{row['id']} {row['kind']:6} {result:22} {row['question']}\n     {text}")
-    seconds, cost = sorted(one["ms"] / 1000 for one in replies.values()), Counter()
-    for one in replies.values():
+    replies = [reply for reply, _ in replies.values()]
+    seconds, cost = sorted(one["ms"] / 1000 for one in replies), Counter()
+    for one in replies:
         cost["in"] += one["tokens_in"]
         cost["out"] += one["tokens_out"]
-    print(f"\n{len(rows)} questions, model {', '.join({one['model'] for one in replies.values()})}")
+    print(f"\n{len(rows)} questions, model {', '.join({one['model'] for one in replies})}")
     for (kind, result), count in sorted(by_kind.items()):
         print(f"  {kind:6} {result:22} {count}")
     print(f"Held back by the check: {len(why_held)}", *why_held, sep="\n  ")
@@ -103,6 +152,6 @@ if __name__ == "__main__":
     options.add_argument("--only-mark", action="store_true")
     options = options.parse_args()
     target = ROOT / "questions" / "runs" / f"{options.name}_{setting('MODEL_NAME', model.MODEL)}_{options.run}.jsonl"
-    with psycopg.connect(setting("DATABASE_ADMIN_URL")) as connection:
-        if options.only_mark or ask_all(connection, rows_of(options.name), target, options.per_minute):
+    if options.only_mark or ask_all(rows_of(options.name), target, options.per_minute):
+        with psycopg.connect(setting("DATABASE_ADMIN_URL")) as connection:
             mark(connection, rows_of(options.name), target)

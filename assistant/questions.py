@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 from assistant import model
 from assistant.check import Refused, check
 from assistant.database import work
-from assistant.search import find, read
+from assistant.search import find, find_jobs, read, read_jobs
 
 
 @dataclass
@@ -19,48 +19,59 @@ class Question:
     body: str
     asked_at: object
     found: list
+    jobs: list
     outcome: str
     sentences: list | None
     why: str | None
 
 
+def for_the_model(db, body):
+    """The question without names, streets, phone numbers and email addresses of customers."""
+    return db.execute("select assist.without_people(%s)", (body,)).fetchone()[0]
+
+
 def ask(db, person, body, manual=None):
-    """Searches and saves the question. The model is asked later, so that the pages can be shown at once."""
+    """Searches and saves the question. The model is asked later, so that the sources can be shown at once."""
     start = time.perf_counter()
-    found = [[page.manual_id, page.sheet] for page in find(db, body, manual)]
+    cleaned = for_the_model(db, body)
+    pages = [[page.manual_id, page.sheet] for page in find(db, cleaned, manual)]
+    jobs = [job.id for job in find_jobs(db, cleaned, manual)]
     took = round((time.perf_counter() - start) * 1000)
     return db.execute(
-        """insert into assist.question (branch_id, asked_by, body, manual_id, found, search_ms) values (%s, %s, %s, %s, %s::smallint[], %s)
-           returning id""", (person.branch_id, person.user_id, body, manual, found, took)).fetchone()[0]
+        """insert into assist.question (branch_id, asked_by, body, manual_id, found, jobs, search_ms)
+           values (%s, %s, %s, %s, %s::smallint[], %s::bigint[], %s) returning id""",
+        (person.branch_id, person.user_id, body, manual, pages, jobs, took)).fetchone()[0]
 
 
 def one(db, number):
     with db.cursor(row_factory=class_row(Question)) as cursor:
-        return cursor.execute("select id, body, asked_at, found, outcome::text, sentences, why from assist.question where id = %s", (number,)).fetchone()
+        return cursor.execute("select id, body, asked_at, found, jobs, outcome::text, sentences, why from assist.question where id = %s", (number,)).fetchone()
 
 
 def latest(db, how_many=10):
     with db.cursor(row_factory=class_row(Question)) as cursor:
-        return cursor.execute("""select id, body, asked_at, found, outcome::text, sentences, why from assist.question
+        return cursor.execute("""select id, body, asked_at, found, jobs, outcome::text, sentences, why from assist.question
                                  order by id desc limit %s""", (how_many,)).fetchall()
 
 
-def decide(question, pages, seconds=20):
-    """What becomes of a question: (outcome, sentences or None, why or None, reply of the model or None)."""
-    if not pages:
-        return "unknown", None, "No page of the manuals fits this question.", None
+def decide(question, sources, seconds=20, reply=None):
+    """What becomes of a question: (outcome, sentences or None, why or None, reply of the model or None).
+
+    A reply that is there already is only checked. The measurements use that to go on with a run that stopped.
+    """
+    if not sources:
+        return "unknown", None, "No manual page and no past job fits this question.", None
     try:
-        reply = model.ask(question, pages, seconds)
+        reply = reply or model.ask(question, sources, seconds)
     except model.NoModel as reason:
         return "no model", None, str(reason), None
     if not reply.answer.get("answered") or not reply.answer["sentences"]:
         return "unknown", None, str(reply.answer.get("missing") or "")[:500] or None, reply
     try:
-        checked = check(reply.answer, pages, question)
+        checked = check(reply.answer, sources, question)
     except Refused as reason:
         return "held back", None, str(reason)[:500], reply
-    sentences = [{"text": one.text, "manual": pages[one.page - 1].manual_id, "sheet": pages[one.page - 1].sheet, "marks": one.marks,
-                  "heading": one.heading} for one in checked]
+    sentences = [{"text": one.text, "source": one.source.key, "marks": one.marks, "heading": one.heading} for one in checked]
     return "answered", sentences, None, reply
 
 
@@ -78,7 +89,7 @@ def answer(session_key, number):
             return False
         if question.outcome != "open":
             return True
-        pages = read(db, question.found)
+        cleaned, sources = for_the_model(db, question.body), [*read(db, question.found), *read_jobs(db, question.jobs)]
     with _lock:
         first = number not in _busy
         _busy.add(number)
@@ -89,7 +100,7 @@ def answer(session_key, number):
                 break
         return True
     try:
-        outcome, sentences, why, reply = decide(question.body, pages)
+        outcome, sentences, why, reply = decide(cleaned, sources)
         with work(session_key) as (db, _):
             db.execute(
                 """update assist.question set outcome = %s, sentences = %s, why = %s, answered_at = now(), model = %s, tokens_in = %s, tokens_out = %s,

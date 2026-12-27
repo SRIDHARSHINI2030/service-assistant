@@ -15,10 +15,10 @@ import sys
 
 import psycopg
 
-from assistant.check import PageText, Refused, check, check_sentence, tokens
+from assistant.check import PageText, Refused, check, check_sentence, tokens, without_metric
 from assistant.search import find, read
 from assistant.settings import ROOT, setting
-from questions.run import rows_of
+from questions.run import replies_in, rows_of
 
 NUMBER = r"(?<![\w.,/-])\d[\d,]*(?:\.\d+)?(?![\w/-])"
 
@@ -55,7 +55,7 @@ class Answers:
         """None when the sentence passes, or the reason why it does not."""
         pages, place = self.pages(key, sentence["page"]) if sentence["page"] else (self.found[key], None)
         try:
-            check_sentence({**sentence, "page": place}, pages, self.questions[key]["question"])
+            check_sentence({**sentence, "source": place}, pages, self.questions[key]["question"])
         except Refused as reason:
             return str(reason)
         return None
@@ -94,10 +94,12 @@ def in_answers_of_the_model(db, name, seed=20261227):
     """
     chance, asked = random.Random(seed), {row["id"]: row for row in rows_of(name.split("_")[0])}
     passed = []
-    for reply in map(json.loads, (ROOT / "questions" / "runs" / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()):
-        pages, question, sentences = read(db, reply["found"]), asked[reply["id"]]["question"], reply["answer"].get("sentences")
+    for key, (reply, pages) in replies_in(db, ROOT / "questions" / "runs" / f"{name}.jsonl").items():
+        question, sentences = asked[key]["question"], reply["answer"].get("sentences")
+        for one in sentences or []:
+            one["text"] = without_metric(one["text"])  # a mistake in what is left out anyway would be no mistake
         if sentences and not refusal(reply["answer"], pages, question):
-            passed.append((reply["id"], question, pages, sentences))
+            passed.append((key, question, pages, sentences))
     print(f"Answers of the model that pass the check: {len(passed)}\n")
     caught = 0
     for n in range(50):
@@ -108,17 +110,17 @@ def in_answers_of_the_model(db, name, seed=20261227):
             one = sentences[place]
             if kind == "another number of the page":
                 numbers = list(re.finditer(NUMBER, one["text"]))
-                others = [f"{other:g}" for other in PageText(pages[one["page"] - 1].lines).tokens if isinstance(other, float)]
+                others = [f"{other:g}" for other in PageText(pages[one["source"] - 1].lines).tokens if isinstance(other, float)]
                 others = [other for other in others if other not in re.sub(r"(?<=\d),(?=\d{3})", "", " ".join([one["text"], *one["quotes"]]))]
                 if not numbers or not others:
                     continue
                 match = chance.choice(numbers)
                 changed = one | {"text": one["text"][:match.start()] + chance.choice(others) + one["text"][match.end():]}
             elif kind == "a wrong page":
-                changed = one | {"page": chance.choice([other for other in range(1, len(pages) + 1) if other != one["page"]])}
+                changed = one | {"source": chance.choice([other for other in range(1, len(pages) + 1) if other != one["source"]])}
             else:
                 foreign = chance.choice([other for other in passed if other[0] != key])[3][0]
-                changed = {"text": foreign["text"], "page": one["page"], "quotes": [] if "without" in kind else one["quotes"]}
+                changed = {"text": foreign["text"], "source": one["source"], "quotes": [] if "without" in kind else one["quotes"]}
             break
         why = refusal({"sentences": [*sentences[:place], changed, *sentences[place + 1:]]}, pages, question)
         caught += bool(why)

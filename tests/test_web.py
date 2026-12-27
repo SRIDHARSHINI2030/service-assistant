@@ -44,7 +44,7 @@ def test_an_answer_that_fails_the_check_is_not_shown(visitor, admin):
 
 
 @pytest.mark.parametrize(("text", "says"), [
-    ("How much refrigerant goes into a Hallmere H3?", "I do not know"),
+    ("What does the AH-54 cost?", "I do not know"),
     ("Please refuse this for the AH-54", "has reached its limit"),
     ("Tell me nonsense about the AH-54", "gave no usable answer"),
 ])
@@ -52,6 +52,22 @@ def test_without_an_answer_the_pages_are_shown(visitor, text, says):
     _, answer = answered(visitor(NASHVILLE), text)
     assert says in answer
     assert answer.count("Show the page") == 5
+
+
+def test_a_unit_without_a_manual_gets_no_pages_of_other_units(visitor, stand_in):
+    _, answer = answered(visitor(NASHVILLE), "How much refrigerant goes into a Hallmere H3?")
+    assert "There is no manual for this unit" in answer
+    assert "Show the page" not in answer
+    assert "manual page" not in stand_in.asked[-1]
+    assert stand_in.asked[-1].count("Unit: Hallmere H3, 3 ton") == 10
+
+
+def test_past_jobs_in_an_answer_are_shown_with_their_note(visitor, admin):
+    client = visitor(NASHVILLE)
+    address, answer = answered(client, "AH-54 squeals when the blower starts. What was it last time? tell everything")
+    assert "The bearing of the blower shaft was dry" in answer
+    assert "[1] Past job" in answer
+    assert "The bearing of the blower shaft was dry" in client.get(address).text
 
 
 def test_two_presses_ask_the_model_once(visitor, stand_in):
@@ -69,9 +85,19 @@ def test_the_model_gets_the_question_and_the_pages_and_nothing_about_the_person(
     sent = stand_in.asked[-1]
     name, = admin.execute("select name from app_user where email = %s", (NASHVILLE,)).fetchone()
     assert PRESSURE in sent
-    assert sent.count("\nPAGE ") == 10
+    assert sent.count(", manual page. ") == 10
+    assert sent.count(", past job of this branch\n") == 10
     for private in (name, *name.split(), NASHVILLE, "Nashville", "only for tests"):
         assert not re.search(rf"\b{re.escape(private)}\b", sent)
+
+
+def test_customers_in_a_question_do_not_reach_the_model(visitor, stand_in, admin):
+    name, street, phone = admin.execute("select name, street, phone from customer where branch_id = 2 order by id limit 1").fetchone()
+    client = visitor(NASHVILLE)
+    address, _ = answered(client, f"{name}, {street}, {phone}: the AH-54 leaks. What do I tell Mr. {name.split()[1]}?")
+    sent = stand_in.asked[-1].split("QUESTION OF THE TECHNICIAN\n")[1]
+    assert sent == "[customer] [customer], [address], [phone]: the AH-54 leaks. What do I tell Mr. [customer]?"
+    assert name in client.get(address).text  # the technician still sees the own question
 
 
 def test_a_question_of_somebody_else_does_not_exist(visitor):

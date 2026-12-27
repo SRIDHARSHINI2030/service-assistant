@@ -18,7 +18,7 @@ from psycopg.errors import NumericValueOutOfRange
 from assistant import passwords, questions
 from assistant.database import work
 from assistant.picture import draw
-from assistant.search import read
+from assistant.search import read, read_jobs
 from assistant.settings import setting
 
 HERE = Path(__file__).parent
@@ -90,7 +90,7 @@ def manuals(db):
 
 
 def day(moment):
-    return f"{moment:%b} {moment.day}, {moment:%Y}"
+    return f"{moment:%b} {moment.day}, {moment.year}"
 
 
 pages.env.filters["day"] = day
@@ -126,12 +126,13 @@ def shown(request, db, number, template="question.html"):
         question = None
     if not question:
         raise HTTPException(404)
-    found = {(page.manual_id, page.sheet): page for page in read(db, question.found)}
-    used = list(dict.fromkeys((one["manual"], one["sheet"]) for one in question.sentences or []))
+    found = {source.key: source for source in [*read(db, question.found), *read_jobs(db, question.jobs)]}
+    used = list(dict.fromkeys(tuple(one["source"]) for one in question.sentences or []))
+    others = [source for key, source in found.items() if key not in used and key[0] == "page"][:3 if used else 5]
     return pages.TemplateResponse(request, template, {
-        "question": question, "sources": [found[place] for place in used], "source_of": lambda one: used.index((one["manual"], one["sheet"])) + 1,
-        "heading_of": lambda page: next(one["heading"] for one in question.sentences if (one["manual"], one["sheet"]) == (page.manual_id, page.sheet)),
-        "others": [page for place, page in found.items() if place not in used][:3 if used else 5]})
+        "question": question, "others": others, "sources": [found.get(key) for key in used],
+        "source_of": lambda one: used.index(tuple(one["source"])) + 1,
+        "heading_of": lambda source: next(one["heading"] for one in question.sentences if tuple(one["source"]) == source.key)})
 
 
 @app.get("/questions/{number}", response_class=HTMLResponse)
@@ -168,7 +169,7 @@ def show_page(request: Request, short: str, sheet: int, question: int = 0, large
         technician(person)
         page = manual_page(db, short, sheet)
         asked = questions.one(db, question) if 0 < question < 2**62 else None
-        marks = [box for one in (asked.sentences or [] if asked else []) if (one["manual"], one["sheet"]) == (page.manual_id, page.sheet) for box in one["marks"]]
+        marks = [box for one in (asked.sentences or [] if asked else []) if tuple(one["source"]) == page.key for box in one["marks"]]
         last = db.execute("select max(sheet) from assist.page where manual_id = %s", (page.manual_id,)).fetchone()[0]
     return pages.TemplateResponse(request, "manual.html", {"page": page, "marks": marks, "question": asked, "large": large, "last": last})
 

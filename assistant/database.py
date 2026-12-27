@@ -1,5 +1,6 @@
 """Work in the database with the rights of the person who is signed in, and with nothing more."""
 
+import atexit
 from contextlib import contextmanager
 from functools import lru_cache
 
@@ -11,7 +12,9 @@ from assistant.settings import setting
 
 @lru_cache(maxsize=1)
 def pool():
-    return ConnectionPool(setting("DATABASE_URL"), min_size=1, max_size=10, timeout=5, open=True)
+    connections = ConnectionPool(setting("DATABASE_URL"), min_size=1, max_size=10, timeout=5, open=True)
+    atexit.register(connections.close)
+    return connections
 
 
 @contextmanager

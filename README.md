@@ -6,15 +6,22 @@ Self-directed work to a simulated client brief. Tamberwick Heating and Cooling i
 
 ## State
 
-Milestone 2 of 5 is built: a technician asks on the phone, the search finds the pages, the model proposes an answer, the program checks every sentence of it against the page, and one press opens the picture of that page with the passage marked. Past jobs in the answers, the lead technician's page and the owner's page come next.
+Milestone 3 of 5 is built: a technician asks on the phone, the search finds manual pages and past jobs of the own branch, the model proposes an answer, the program checks every sentence of it against its source, and one press opens the picture of the page with the passage marked. The lead technician's page and the owner's page come next.
+
+On the 50 open questions, 48 are handled right with the present settings, in two runs. These questions were used for adjusting, so the figure that counts is the one for the 100 closed questions, at the end.
 
 ## How an answer comes about
 
-1. The question is looked up in the manuals in two ways, by words and by meaning. The ten best pages are taken. If the question names a unit, only its manual is searched. All of this runs in the own database and on the own computer.
-2. The model gets the question and these ten pages, nothing else. It has no tools. It returns sentences, and with each sentence the page and the exact words it rests on.
-3. The program looks for these words on the stored page. Every number has to stand in them with the same unit, every part name too, and a sentence must not say the opposite. If one sentence fails, the whole answer is held back and the technician reads "I do not know" with the closest pages.
+1. Names, streets, phone numbers and email addresses of customers are taken out of the question.
+2. The question is looked up in two ways, by words and by meaning: in the manuals, and in the past jobs that the person may see. The ten best pages and the ten best jobs are taken. If the question names a unit, only that unit is searched. All of this runs in the own database and on the own computer.
+3. The model gets the question and these sources, nothing else. It has no tools. It returns sentences, and with each sentence the source and the exact words it rests on.
+4. The program looks for these words in the stored source. Every number has to stand in them with the same unit, every name and part name in the source, and a sentence must not say the opposite. If one sentence fails, the whole answer is held back and the technician reads "I do not know" with the closest pages.
 
-The check proves that the words are on the page. It cannot prove that they answer the question.
+The check proves that the words are in the source. It cannot prove that they answer the question.
+
+## Why a job of another branch cannot come out
+
+The search for past jobs runs in the database with the rights of the person who asks. The row rule of the table lets a technician see the own branch only, so the program that builds the question for the model never holds a job of another branch. Neither the wording of a question nor the model can change that. `tests/attempts.py` makes 250 attempts, and the same attempts succeed when the rule is taken out.
 
 ## Run it
 
@@ -39,7 +46,10 @@ Put your passwords and the key for the model into `.env`, and fill the database:
 .venv\Scripts\python -m manuals.load                 2,452 pages of eight manuals
 .venv\Scripts\python fieldservice/generate.py --jobs 5000
 .venv\Scripts\python -m jobs.fill                    units, notes and past jobs
+.venv\Scripts\python -m jobs.meaning                 the numbers for the search by meaning, half a minute
 ```
+
+A job that is finished later is found by its words at once, and by its meaning after the next `python -m jobs.meaning`. Let that run every few minutes.
 
 Leave out `--jobs 5000` to get the full 250,000 jobs. The data script prints the accounts and their password.
 
@@ -66,8 +76,9 @@ Without a key, `python -m tests.stand_in` takes the place of the model. With `MO
 The tests make a database of their own beside yours and delete it afterwards. They use the stand-in, so they need no key. Among other things they prove that
 
 - 31 right answers pass the check, and 50 mistakes planted in them by hand are all caught, as are all changed numbers and wrong pages made by a rule,
-- a technician reaches no past job of another branch and no question of another person, and the test of the first rule fails without the rule,
-- the model is sent the question and the pages, and nothing about the person,
+- 250 attempts to reach past jobs of another branch bring nothing to the model and nothing into an answer, even when the model gives away all that it was sent, and that the same attempts succeed without the row rule,
+- a technician reaches no question of another person,
+- no name, street or phone number of a customer is sent to the model, and nothing about the person who asks,
 - the whole path works in a browser 360 pixels wide, by keyboard, without scripts, and passes the automatic check for WCAG 2.2 AA.
 
 Measurements:
@@ -76,7 +87,9 @@ Measurements:
 .venv\Scripts\python -m questions.keywords          plain keyword search, the yardstick
 .venv\Scripts\python -m questions.pages             the search of the assistant
 .venv\Scripts\python -m tests.planted               every planted mistake and what the check says to it
-.venv\Scripts\python -m questions.run open          asks the model the 50 open questions and marks the answers
+.venv\Scripts\python -m tests.attempts              the 250 attempts, one by one
+.venv\Scripts\python -m questions.run open --run 9  asks the model the 50 open questions and marks the answers
+.venv\Scripts\python -m tests.orders 3              sends the model 40 hidden orders
 ```
 
 ## How it is laid out
@@ -91,6 +104,9 @@ Measurements:
 
 ## Limits so far
 
+- The free version of the model answers 500 questions a day (seen on 27 December 2026).
+- A past job is missed when the technician and the note use entirely different words, such as "block of frost" and "iced up".
+- Names of people who are not customers, such as a neighbor, are not recognized in a question or a note.
 - Numbers inside drawings and wiring diagrams are only read in part. The text around them, tables and warnings are complete on the 30 pages that were compared by eye.
 - The rules of the check were adjusted on the right answers and planted mistakes in `tests/`. How it does on answers it has not seen is measured with the 100 closed questions at the end.
 - The name of the job's own customer is taken out of a note, with street, phone number and email address. Names of other people in a note are not recognized.

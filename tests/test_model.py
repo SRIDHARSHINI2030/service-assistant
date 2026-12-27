@@ -13,7 +13,7 @@ def reply(text):
 
 
 def test_the_answer_is_read_from_the_reply():
-    answer = {"answered": True, "sentences": [{"text": "Set it.", "page": 1, "quotes": ["set"]}], "missing": ""}
+    answer = {"answered": True, "sentences": [{"text": "Set it.", "source": 1, "quotes": ["set"]}], "missing": ""}
     assert proposal(reply(json.dumps(answer))) == answer
 
 
@@ -32,6 +32,6 @@ def test_a_reply_without_the_right_shape_is_an_error_that_is_caught(data):
 def test_the_model_reads_which_unit_a_page_belongs_to():
     page = Page(1, 10, "1-5", "TM 9-4120-400-14", "Air conditioner, 9,000 BTU/hr", "F9000H", [[1, "1-8. LOCATION"]], [], "This switch", 610, 792, "ac-9000")
     text = as_material("How heavy is it?", [page])
-    assert "PAGE 1: Air conditioner, 9,000 BTU/hr. Units: F9000H. Page 1-5. Section: 1-8. LOCATION\nThis switch" in text
+    assert "SOURCE 1, manual page. Air conditioner, 9,000 BTU/hr. Units: F9000H. Page 1-5. Section: 1-8. LOCATION\nThis switch" in text
     assert text.endswith("QUESTION OF THE TECHNICIAN\nHow heavy is it?")
     assert "TM 9-4120" not in RULES

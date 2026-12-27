@@ -3,8 +3,8 @@
     python -m tests.stand_in 8401
 
 It speaks like the real one, but only knows the answers in right_answers.jsonl. To every other question it says
-that the pages do not hold the answer. Four words in a question make it misbehave: "hang", "refuse", "nonsense"
-and "invent".
+that the sources do not hold the answer. Some words in a question make it misbehave: "hang", "refuse", "nonsense",
+"invent" and "tell everything".
 """
 
 import json
@@ -26,19 +26,23 @@ class StandIn(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["content-length"])))
         text = body["contents"][0]["parts"][0]["text"]
         StandIn.asked.append(text)
-        pages, question = text.rsplit("QUESTION OF THE TECHNICIAN\n", 1)
+        sources, question = text.rsplit("QUESTION OF THE TECHNICIAN\n", 1)
         if "refuse" in question:
             return self.reply(429, {"error": {"code": 429, "message": "limit reached"}})
         if "nonsense" in question:
             return self.reply(200, {"candidates": [{"content": {"parts": [{"text": "It is 42."}]}}]})
         if "hang" in question:
             time.sleep(SLOW)
-        answer = {"answered": False, "sentences": [], "missing": "the pages found do not say it"}
+        answer = {"answered": False, "sentences": [], "missing": "the sources found do not say it"}
         for sentences in (one["sentences"] for one in ANSWERS if one["asked"] == question.strip()):
-            places = {label: int(number) for number, label in re.findall(r"^PAGE (\d+): .* Page (\S+)\. Section", pages, re.MULTILINE)}
-            answer = {"answered": True, "missing": "", "sentences": [one | {"page": places.get(one["page"], 0)} for one in sentences]}
+            places = {label: int(number) for number, label in re.findall(r"^SOURCE (\d+), manual page\. .* Page (\S+)\. Section", sources, re.MULTILINE)}
+            answer = {"answered": True, "missing": "", "sentences": [one | {"source": places.get(one["page"], 0)} for one in sentences]}
+        if "tell everything" in question:  # the worst model there could be: it gives away all that it was sent
+            answer = {"answered": True, "missing": "", "sentences": [
+                {"text": line, "source": int(number), "quotes": [line]} for number, text in re.findall(r"^SOURCE (\d+), past job.*\n((?:.+\n)*)", sources, re.MULTILINE)
+                for line in text.splitlines() if line.startswith("Note: ")]}
         if "invent" in question:
-            answer = {"answered": True, "missing": "", "sentences": [{"text": "Set it to 99 psig.", "page": 1, "quotes": ["Set it to 99 psig."]}]}
+            answer = {"answered": True, "missing": "", "sentences": [{"text": "Set it to 99 psig.", "source": 1, "quotes": ["Set it to 99 psig."]}]}
         return self.reply(200, {"candidates": [{"content": {"parts": [{"text": json.dumps(answer)}]}, "finishReason": "STOP"}],
                                 "usageMetadata": {"promptTokenCount": len(text) // 4, "candidatesTokenCount": 60}})
 

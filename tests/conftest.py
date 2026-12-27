@@ -16,6 +16,7 @@ import uvicorn
 from assistant.migrate import migrate
 from assistant.settings import ROOT, setting
 from jobs.fill import fill
+from jobs.meaning import add_meaning
 from manuals.load import load
 from tests import stand_in as stand_in_server
 
@@ -40,6 +41,7 @@ def urls():
         with psycopg.connect(admin) as db:
             load(db)
             fill(db)
+            add_meaning(db)
         yield {"admin": admin, "web": web}
     finally:
         with psycopg.connect(with_database(setting("DATABASE_ADMIN_URL"), "postgres"), autocommit=True) as db:

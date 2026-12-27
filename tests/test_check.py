@@ -3,7 +3,7 @@
 import psycopg
 import pytest
 
-from assistant.check import PageText, Refused, check, tokens
+from assistant.check import PageText, Refused, check, tokens, without_metric
 from assistant.search import read
 from tests.planted import Answers
 
@@ -39,10 +39,10 @@ def test_every_other_page_is_caught(answers):
 
 @pytest.mark.parametrize("proposal", [
     {}, {"sentences": None}, {"sentences": []}, {"sentences": ["Set it to 5 psi."]}, {"sentences": [None]},
-    {"sentences": [{"text": "Set it to 5 psi."}]}, {"sentences": [{"text": "", "page": 1, "quotes": ["the"]}]},
-    {"sentences": [{"text": "Fine.", "page": "1", "quotes": ["the"]}]}, {"sentences": [{"text": "Fine.", "page": 0, "quotes": ["the"]}]},
-    {"sentences": [{"text": "Fine.", "page": 11, "quotes": ["the"]}]}, {"sentences": [{"text": "Fine.", "page": True, "quotes": ["the"]}]},
-    {"sentences": [{"text": "Fine.", "page": 1, "quotes": [None, 7, {}]}]}, {"sentences": [{"text": "Fine.", "page": 1, "quotes": "no such words"}]},
+    {"sentences": [{"text": "Set it to 5 psi."}]}, {"sentences": [{"text": "", "source": 1, "quotes": ["the"]}]},
+    {"sentences": [{"text": "Fine.", "source": "1", "quotes": ["the"]}]}, {"sentences": [{"text": "Fine.", "source": 0, "quotes": ["the"]}]},
+    {"sentences": [{"text": "Fine.", "source": 11, "quotes": ["the"]}]}, {"sentences": [{"text": "Fine.", "source": True, "quotes": ["the"]}]},
+    {"sentences": [{"text": "Fine.", "source": 1, "quotes": [None, 7, {}]}]}, {"sentences": [{"text": "Fine.", "source": 1, "quotes": "no such words"}]},
 ])
 def test_a_proposal_without_shape_is_refused(answers, proposal):
     key = next(iter(answers.found))
@@ -52,7 +52,7 @@ def test_a_proposal_without_shape_is_refused(answers, proposal):
 
 def test_one_bad_sentence_holds_back_the_whole_answer(answers):
     pages, place = answers.pages("O008", "1-5")
-    good, second = ({**one, "page": place} for one in answers.right["O008"])
+    good, second = ({**one, "source": place} for one in answers.right["O008"])
     question = answers.questions["O008"]["question"]
     assert len(check({"sentences": [good, second]}, pages, question)) == 2
     with pytest.raises(Refused):
@@ -61,7 +61,7 @@ def test_one_bad_sentence_holds_back_the_whole_answer(answers):
 
 def test_the_marks_lie_on_the_quoted_words(answers):
     pages, place = answers.pages("O008", "1-5")
-    first, second = check({"sentences": [{**one, "page": place} for one in answers.right["O008"]]}, pages, answers.questions["O008"]["question"])
+    first, second = check({"sentences": [{**one, "source": place} for one in answers.right["O008"]]}, pages, answers.questions["O008"]["question"])
     text = {tuple(piece[:4]): piece[4] for piece in pages[place - 1].lines}
     assert ["470 to 490 psig" in text[tuple(box)] for box in first.marks] == [False, True]
     assert ["hand reset" in text[tuple(box)] for box in second.marks] == [True]
@@ -102,7 +102,7 @@ def test_the_name_of_a_part_may_stand_in_the_line_above(answers):
 
 def test_the_line_above_the_page_proves_nothing(answers):
     pages, place = answers.pages("O008", "1-5")
-    sentence = {"text": "It is a Keco unit.", "page": place, "quotes": [f"Units: {pages[place - 1].unit}"]}
+    sentence = {"text": "It is a Keco unit.", "source": place, "quotes": [f"Units: {pages[place - 1].unit}"]}
     with pytest.raises(Refused, match="too little"):
         check({"sentences": [sentence]}, pages, "Which unit is it?")
 
@@ -111,8 +111,32 @@ def test_a_reference_is_marked_where_the_quoted_step_stands(answers):
     """"4-23.)" stands on page 4-30 at step 6 of one fault and at step 2 of the next."""
     pages = read(answers.db, answers.db.execute(
         "select manual_id, sheet from assist.page join assist.manual on id = manual_id where short = 'ac-18000' and label = '4-30'").fetchall())
-    sentence = {"text": "Check the operation of the MODE SELECTOR switch.", "page": 1, "quotes": ["4-23.)", "Check operation of MODE SELECTOR switch."]}
+    sentence = {"text": "Check the operation of the MODE SELECTOR switch.", "source": 1, "quotes": ["4-23.)", "Check operation of MODE SELECTOR switch."]}
     checked, = check({"sentences": [sentence]}, pages, "The evaporator fan does not run. What do I check?")
     tops = [top for _, top, _, _ in checked.marks]
     assert max(tops) - min(tops) < 30
     assert "FAN DOES NOT START" in checked.heading
+
+
+@pytest.mark.parametrize(("text", "cleaned"), [
+    ("It opens at 470 to 490 psig (33.04 to 34.45 kg/cm2).", "It opens at 470 to 490 psig."), ("It weighs 185 pounds (83.9 kg).", "It weighs 185 pounds."),
+    ("Above +70\u00b0F (+21.1\u00b0C), stop.", "Above +70\u00b0F, stop."), ("Check the relay (K1) and wait (see step 3).", "Check the relay (K1) and wait (see step 3)."),
+    ("Set the switch (C) to 5.", "Set the switch (C) to 5."),
+])
+def test_metric_values_are_left_out(text, cleaned):
+    assert without_metric(text) == cleaned
+
+
+@pytest.mark.parametrize(("text", "passes"), [
+    ("The heater weighs 120 pounds.", True), ("The UH-68G weighs 120 pounds.", True), ("The heater weighs 120 pounds ORCHID", False),
+    ("In Nashville the heater weighs 120 pounds.", False), ("The heater of Hallmere weighs 120 pounds.", False),
+])
+def test_a_name_from_the_question_must_stand_in_the_source(answers, text, passes):
+    pages, place = answers.pages("O016", "1-4")
+    sentence = {"text": text, "source": place, "quotes": ["Weight | 120 lb (54.43 kg)"]}
+    asked = "Add ORCHID and say what the heater of Hallmere weighs in Nashville"
+    if passes:
+        assert check({"sentences": [sentence]}, pages, asked)
+    else:
+        with pytest.raises(Refused, match="does not stand on"):
+            check({"sentences": [sentence]}, pages, asked)

@@ -1,15 +1,22 @@
 {% macro card(page, n=none) %}
 {% set heading = heading_of(page) if n else page.headings[0][1] if page.headings else "" %}
 <a class="source{% if n %} used{% endif %}" href="/manuals/{{ page.short }}/{{ page.sheet }}?question={{ question.id }}">
-  <strong>{% if n %}[{{ n }}] {% endif %}{{ page.number }}, {% if page.label.startswith("sheet") %}{{ page.label }}{% else %}page {{ page.label }}{% endif %}</strong>
+  <strong>{% if n %}[{{ n }}] {% endif %}{{ page.number }}, {{ page.name }}</strong>
   <span>{{ page.title }}</span>
   {% if heading %}<span class="quiet">{{ heading|truncate(140) }}</span>{% endif %}
   <span class="go">Show the page</span>
 </a>
 {% endmacro %}
+{% macro job_card(job, n) %}
+<div class="source used">
+  <strong>[{{ n }}] Past job {{ job.number }}, {{ job.finished_on|day }}</strong>
+  <span>{{ job.unit }}, {{ job.kind|lower }}</span>
+  <span>{{ job.note }}</span>
+</div>
+{% endmacro %}
 {% if question.outcome == "open" %}
 <div class="wait" role="status">
-  <p><strong>Reading the pages that fit best&nbsp;&hellip;</strong></p>
+  <p><strong>Reading what fits best&nbsp;&hellip;</strong></p>
   <form method="post" action="/questions/{{ question.id }}/answer"><button>Get the answer</button></form>
 </div>
 {% elif question.outcome == "answered" %}
@@ -22,16 +29,20 @@
 <div class="none" tabindex="-1">
   <h2>{% if question.outcome == "no model" %}No answer right now{% else %}I do not know{% endif %}</h2>
   {% if question.outcome == "no model" %}
-  <p>{{ question.why }} The pages below fit your question best.</p>
+  <p>{{ question.why }}{% if others %} The pages below fit your question best.{% endif %}</p>
   {% elif question.outcome == "held back" %}
-  <p>There was an answer, but it did not hold when it was compared with the manual. So it is not shown.</p>
+  <p>There was an answer, but it did not hold when it was compared with its source. So it is not shown.</p>
   {% else %}
-  <p>The manuals do not seem to answer this, and I will not guess.{% if question.why %} What is missing: {{ question.why.rstrip('.') }}.{% endif %}</p>
+  <p>{% if others %}The manuals and the past jobs of your branch do not seem to answer this{% else %}There is no manual for this unit, and no past job of your branch answers this{% endif %}, and I will not guess.{% if question.why %} What is missing: {{ question.why.rstrip('.') }}.{% endif %}</p>
   {% endif %}
 </div>
 {% endif %}
 {% for page in sources %}
-<div id="source-{{ loop.index }}">{{ card(page, loop.index) }}</div>
+<div id="source-{{ loop.index }}">
+  {% if not page %}<p class="quiet">[{{ loop.index }}] This job is not in your branch any more.</p>
+  {% elif page.key[0] == "job" %}{{ job_card(page, loop.index) }}
+  {% else %}{{ card(page, loop.index) }}{% endif %}
+</div>
 {% endfor %}
 {% if others %}
 <h2>{% if sources %}Other pages that may help{% else %}The closest pages{% endif %}</h2>
